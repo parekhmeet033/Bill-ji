@@ -1,9 +1,15 @@
 const authService = require('../services/authService');
+const systemSettingsService = require('../services/systemSettingsService');
+const userRepository = require('../repositories/userRepository');
 const { successResponse, errorResponse } = require('../utils/responseFormatter');
 
 class AuthController {
   async login(req, res, next) {
     try {
+      if (await systemSettingsService.isMaintenanceMode()) {
+        return errorResponse(res, 'System is currently under maintenance. Please try again later.', 503);
+      }
+
       const { email, password, device_id, device_type, fcm_token } = req.body;
 
       if (!email || !password) {
@@ -33,6 +39,29 @@ class AuthController {
       return successResponse(res, 'Successfully logged out');
     } catch (err) {
       return errorResponse(res, err.message || 'Logout failed', 400);
+    }
+  }
+
+  async me(req, res) {
+    try {
+      const user = await userRepository.findById(req.user.id);
+      if (!user) {
+        return errorResponse(res, 'User not found', 404);
+      }
+      return res.status(200).json({
+        status: true,
+        success: true,
+        data: {
+          id: user.id,
+          name: user.name,
+          email: user.email,
+          phone: user.phone || null,
+          role: user.role || 'user',
+          profile_image: user.profile_image || null
+        }
+      });
+    } catch (err) {
+      return errorResponse(res, err.message || 'Failed to load profile', 400);
     }
   }
 

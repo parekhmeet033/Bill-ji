@@ -7,6 +7,13 @@ import { useRealtime } from '../../core/useRealtime';
 import { printKitchenTicket, printBill } from '../../core/printReceipt';
 import { PageHeader, Card, Loader, ErrorState } from '../../components/ui';
 
+const formatOrderTime = (ts) => {
+  if (!ts) return '—';
+  const d = new Date(ts);
+  if (isNaN(d.getTime())) return String(ts);
+  return d.toLocaleString([], { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+};
+
 const money = (v) => `₹${Number(v || 0).toFixed(2)}`;
 const STATUSES = ['All', 'pending', 'running', 'completed', 'dispatched', 'cancelled'];
 const TYPES = [
@@ -143,6 +150,17 @@ export default function OrdersPage() {
                 </button>
                 {open && (
                   <div className="border-t border-slate-100 px-5 py-3">
+                    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                      <span>Time: <strong className="text-slate-700">{formatOrderTime(o.order_date || o.created_at)}</strong></span>
+                      <span>
+                        Payment:{' '}
+                        <strong className="uppercase text-slate-700">
+                          {o.payment_type === 'part_payment'
+                            ? `Part (UPI ${money(o.upi_amount)} · Cash ${money(o.cash_amount)})`
+                            : (o.payment_type || '—')}
+                        </strong>
+                      </span>
+                    </div>
                     {items.map((it, i) => (
                       <div key={i} className="flex items-center justify-between py-1 text-sm">
                         <span className="text-slate-600">

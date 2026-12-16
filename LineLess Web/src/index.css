@@ -46,15 +46,26 @@
   background-color: rgba(15, 23, 42, 0.85) !important;
 }
 
-.dark .bg-slate-50 {
+.dark .bg-slate-50,
+.dark .bg-slate-50\/70,
+.dark .bg-slate-50\/50 {
   background-color: #020617 !important;
 }
 
-.dark .bg-slate-100 {
+.dark .bg-slate-100,
+.dark .bg-slate-100\/80,
+.dark .bg-slate-100\/70 {
   background-color: #1e293b !important;
 }
 
-.dark .bg-slate-200 {
+.dark .bg-slate-200,
+.dark .bg-slate-200\/60 {
+  background-color: #334155 !important;
+}
+
+.dark .hover\:bg-slate-50:hover,
+.dark .hover\:bg-slate-100:hover,
+.dark .hover\:bg-slate-200:hover {
   background-color: #334155 !important;
 }
 
@@ -77,11 +88,11 @@
 }
 
 .dark .text-slate-500 {
-  color: #94a3b8 !important;
+  color: #cbd5e1 !important;
 }
 
 .dark .text-slate-400 {
-  color: #64748b !important;
+  color: #94a3b8 !important;
 }
 
 .dark .border-slate-100,

@@ -103,15 +103,15 @@ export default function Home({ onOpenDemoModal }) {
   ];
 
   return (
-    <div className="relative overflow-hidden bg-white isolate">
+    <div className="relative overflow-hidden bg-white dark:bg-slate-950 isolate">
       {/* Hero Background Photo (café ambiance) with readability wash */}
       <div className="absolute inset-x-0 top-0 h-[840px] -z-10 pointer-events-none">
         <img src={heroBg} alt="" className="w-full h-full object-cover object-center" loading="eager" />
-        {/* Left-weighted white wash keeps the headline & copy readable; the
+        {/* Left-weighted wash keeps the headline & copy readable; the
             photo stays clearly visible toward the right behind the illustration */}
-        <div className="absolute inset-0 bg-gradient-to-r from-white via-white/80 to-white/5" />
-        {/* Fade the photo into the white page below the hero */}
-        <div className="absolute inset-0 bg-gradient-to-t from-white via-white/5 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-r from-white via-white/80 to-white/5 dark:from-slate-950 dark:via-slate-950/85 dark:to-slate-950/25" />
+        {/* Fade the photo into the page below the hero */}
+        <div className="absolute inset-0 bg-gradient-to-t from-white via-white/5 to-transparent dark:from-slate-950 dark:via-slate-950/20 dark:to-transparent" />
         {/* Subtle warm brand tint */}
         <div className="absolute inset-0 bg-primary-500/5" />
       </div>
@@ -157,9 +157,9 @@ export default function Home({ onOpenDemoModal }) {
 
             <button
               onClick={() => setIsVideoModalOpen(true)}
-              className="border-2 border-slate-200 hover:border-slate-800 text-secondary font-bold px-8 py-4 rounded-full transition-all duration-300 hover:scale-105 flex items-center justify-center space-x-2 bg-white shadow-sm"
+              className="border-2 border-slate-200 hover:border-slate-800 dark:border-slate-700 dark:hover:border-slate-400 text-secondary font-bold px-8 py-4 rounded-full transition-all duration-300 hover:scale-105 flex items-center justify-center space-x-2 bg-white shadow-sm"
             >
-              <Play className="w-4 h-4 fill-secondary" />
+              <Play className="w-4 h-4 fill-secondary dark:fill-white dark:text-white" />
               <span>Watch Product Tour</span>
             </button>
           </div>
@@ -481,14 +481,14 @@ export default function Home({ onOpenDemoModal }) {
                     {/* Table 1 Occupied with Glowing Animation */}
                     <div
                       onClick={() => setSelectedTable(1)}
-                      className="bg-emerald-50 border-2 border-emerald-500 p-3 rounded-2xl cursor-pointer relative shadow-[0_0_15px_rgba(16,185,129,0.25)] animate-pulse"
+                      className="bg-emerald-50 dark:bg-emerald-950/60 border-2 border-emerald-500 p-3 rounded-2xl cursor-pointer relative shadow-[0_0_15px_rgba(16,185,129,0.25)] animate-pulse"
                     >
-                      <div className="flex justify-between text-emerald-600 mb-1">
+                      <div className="flex justify-between text-emerald-600 dark:text-emerald-400 mb-1">
                         <Grid3X3 className="w-4 h-4" />
                         <Eye className="w-3.5 h-3.5" />
                       </div>
-                      <span className="text-xs font-bold text-emerald-700 block">Table 1</span>
-                      <span className="text-[10px] font-bold text-emerald-600 block">Occupied</span>
+                      <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 block">Table 1</span>
+                      <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 block">Occupied</span>
                       <span className="text-xs font-black text-secondary block mt-1">₹40</span>
                     </div>
 
@@ -816,7 +816,7 @@ export default function Home({ onOpenDemoModal }) {
           <h2 className="text-3xl md:text-5xl font-black leading-tight">
             Ready to Automate Your Restaurant?
           </h2>
-          <p className="text-slate-400 text-base md:text-lg max-w-xl mx-auto">
+          <p className="text-slate-300 text-base md:text-lg max-w-xl mx-auto">
             Join the smart food counters, cloud kitchens, and dine-in outlets using BillJi.
           </p>
           <button

@@ -1,5 +1,5 @@
-import { createContext, useContext, useState, useCallback, useMemo } from 'react';
-import { loginRequest, logoutRequest } from './authApi';
+import { createContext, useContext, useState, useCallback, useMemo, useEffect } from 'react';
+import { loginRequest, logoutRequest, meRequest } from './authApi';
 import { getToken, getUser, saveSession, clearSession } from './authStorage';
 
 const AuthContext = createContext(null);
@@ -7,6 +7,32 @@ const AuthContext = createContext(null);
 export function AuthProvider({ children }) {
   const [token, setToken] = useState(() => getToken());
   const [user, setUser] = useState(() => getUser());
+
+  useEffect(() => {
+    const onUnauthorized = () => {
+      clearSession();
+      setToken(null);
+      setUser(null);
+    };
+    window.addEventListener('billji:unauthorized', onUnauthorized);
+    return () => window.removeEventListener('billji:unauthorized', onUnauthorized);
+  }, []);
+
+  useEffect(() => {
+    if (!token) return;
+    let active = true;
+    meRequest()
+      .then((fresh) => {
+        if (active && fresh) {
+          saveSession(token, fresh);
+          setUser(fresh);
+        }
+      })
+      .catch(() => {
+        /* ignore — 401 is handled by apiClient */
+      });
+    return () => { active = false; };
+  }, [token]);
 
   const login = useCallback(async (email, password) => {
     const { token: t, user: u } = await loginRequest(email, password);

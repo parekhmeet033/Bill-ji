@@ -461,7 +461,7 @@ class OrderRepository {
            WHERE id = ? AND user_id = ?`,
           [
             finalToken,
-            customer_name || 'Walk-in Customer',
+            customer_name || (laravelType === 'dine_in' ? 'Dine-in Guest' : 'Walk-in Customer'),
             customer_mobile || 'N/A',
             special_note || null,
             orderSubtotal, orderGstAmount, cgstAmount, sgstAmount, grandTotal,
@@ -480,7 +480,7 @@ class OrderRepository {
            VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
           [
             userId, tokenNo,
-            customer_name || 'Walk-in Customer',
+            customer_name || (laravelType === 'dine_in' ? 'Dine-in Guest' : 'Walk-in Customer'),
             customer_mobile || 'N/A',
             special_note || null,
             orderSubtotal, orderGstAmount, cgstAmount, sgstAmount, grandTotal,

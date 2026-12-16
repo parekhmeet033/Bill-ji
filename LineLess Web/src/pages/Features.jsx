@@ -282,13 +282,13 @@ export default function Features({ onOpenDemoModal }) {
                   </div>
 
                   <div className="grid grid-cols-3 gap-3">
-                    <div className="bg-emerald-50 border-2 border-emerald-500 p-3 rounded-2xl cursor-pointer relative shadow-[0_0_15px_rgba(16,185,129,0.25)] animate-pulse">
-                      <div className="flex justify-between text-emerald-600 mb-1">
+                    <div className="bg-emerald-50 dark:bg-emerald-950/60 border-2 border-emerald-500 p-3 rounded-2xl cursor-pointer relative shadow-[0_0_15px_rgba(16,185,129,0.25)] animate-pulse">
+                      <div className="flex justify-between text-emerald-600 dark:text-emerald-400 mb-1">
                         <Grid3X3 className="w-4 h-4" />
                         <Eye className="w-3.5 h-3.5" />
                       </div>
-                      <span className="text-xs font-bold text-emerald-700 block">Table 1</span>
-                      <span className="text-[10px] font-bold text-emerald-600 block">Occupied</span>
+                      <span className="text-xs font-bold text-emerald-700 dark:text-emerald-300 block">Table 1</span>
+                      <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 block">Occupied</span>
                       <span className="text-xs font-black text-secondary block mt-1">₹40</span>
                     </div>
 

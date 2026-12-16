@@ -12,6 +12,12 @@ export async function loginRequest(email, password) {
   return { token: res.token, user: res.data };
 }
 
+// GET /api/me → { status, data: user }
+export async function meRequest() {
+  const res = await apiClient.get('me');
+  return res?.data || null;
+}
+
 // POST /api/logout (best-effort; the token is also cleared locally).
 export async function logoutRequest() {
   try {

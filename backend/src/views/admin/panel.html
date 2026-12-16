@@ -1,0 +1,1052 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin Panel · BillJi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    :root { --brand: #FE701A; --brand-dark: #E55806; --ink: #1f2a52; }
+    * { font-family: 'Nunito', system-ui, sans-serif; }
+    body { margin: 0; background: #f6f7fb; color: #4b5675; }
+
+    .layout { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 265px; background: #fff; border-right: 1px solid #edf0f7;
+      position: fixed; top: 0; bottom: 0; left: 0; padding: 18px 14px;
+      z-index: 1030; transition: transform .25s ease; display: flex; flex-direction: column; overflow-y: auto;
+    }
+    .brand { display: flex; align-items: center; justify-content: center; padding: 4px 8px 18px; }
+    .brand-img { width: 100%; max-width: 145px; height: auto; display: block; }
+    .nav-list { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+    .nav-link {
+      display: flex; align-items: center; gap: 12px; padding: 10px 13px; border-radius: 10px;
+      color: #5c6885; font-weight: 700; text-decoration: none; font-size: .92rem; cursor: pointer;
+    }
+    .nav-link i { font-size: 1.08rem; width: 20px; text-align: center; }
+    .nav-link:hover { background: #fff4ec; color: var(--brand); }
+    .nav-link.active { background: var(--brand); color: #fff; box-shadow: 0 6px 16px rgba(254,112,26,.25); }
+    .nav-divider { border-top: 1px solid #edf0f7; margin: auto 4px 10px; }
+    .nav-link.logout { color: #eb4d5c; }
+    .nav-link.logout:hover { background: #fdeeee; color: #d53c4b; }
+
+    .main { flex: 1; margin-left: 265px; min-width: 0; }
+    .topbar {
+      height: 64px; background: #fff; border-bottom: 1px solid #edf0f7;
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 24px; position: sticky; top: 0; z-index: 1020;
+    }
+    .topbar h5 { margin: 0; font-weight: 800; color: var(--ink); }
+    .content { padding: 24px; }
+
+    .stat { background: #fff; border-radius: 14px; padding: 18px 20px; box-shadow: 0 4px 20px rgba(31,42,82,.05); display: flex; align-items: center; gap: 15px; height: 100%; }
+    .stat .ic { width: 50px; height: 50px; border-radius: 12px; display: grid; place-items: center; font-size: 22px; flex: none; color: #fff; }
+    .stat .v { font-size: 1.55rem; font-weight: 800; color: var(--ink); line-height: 1.1; }
+    .stat .l { color: #8a92a8; font-weight: 700; font-size: .82rem; margin-top: 3px; }
+
+    .panel { background: #fff; border-radius: 14px; box-shadow: 0 4px 20px rgba(31,42,82,.05); padding: 20px 22px; }
+    .panel h6 { font-weight: 800; color: var(--ink); }
+
+    table.ux { width: 100%; border-collapse: collapse; }
+    table.ux thead th { color: #8a94a6; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; padding: 12px; border-bottom: 2px solid #eef1f8; font-weight: 800; text-align: left; white-space: nowrap; }
+    table.ux tbody td { padding: 13px 12px; border-bottom: 1px solid #f0f2f8; color: #5a647e; vertical-align: middle; }
+    table.ux tbody tr:nth-child(even) { background: #fafbfe; }
+
+    .badge-on { background: #eaf7ef; color: #1a9d53; font-weight: 700; padding: 4px 10px; border-radius: 20px; font-size: .74rem; display: inline-block; }
+    .badge-off { background: #fdeeee; color: #eb4d5c; font-weight: 700; padding: 4px 10px; border-radius: 20px; font-size: .74rem; display: inline-block; }
+    .badge-warn { background: #fff6e5; color: #c77d0a; font-weight: 700; padding: 4px 10px; border-radius: 20px; font-size: .74rem; display: inline-block; }
+    .badge-info { background: #eef4ff; color: #3b6fd8; font-weight: 700; padding: 4px 10px; border-radius: 20px; font-size: .74rem; display: inline-block; }
+
+    .btn-brand { background: var(--brand); border: none; color: #fff; font-weight: 700; }
+    .btn-brand:hover { background: var(--brand-dark); color: #fff; }
+    .act { display: inline-flex; gap: 6px; }
+    .act .btn { width: 34px; height: 34px; display: inline-grid; place-items: center; padding: 0; border-radius: 8px; font-size: .92rem; }
+    .btn-dl { background: #1aa053; color: #fff; } .btn-dl:hover { background: #15823f; color: #fff; }
+    .btn-ed { background: var(--brand); color: #fff; } .btn-ed:hover { background: var(--brand-dark); color: #fff; }
+    .btn-del { background: #eb4d5c; color: #fff; } .btn-del:hover { background: #d53c4b; color: #fff; }
+    .btn-open { background: #17203a; color: #fff; } .btn-open:hover { background: #0e1628; color: #fff; }
+    .form-check-input.status-toggle { width: 1.2rem; height: 1.2rem; cursor: pointer; }
+    .form-check-input.status-toggle:checked { background-color: var(--brand); border-color: var(--brand); }
+
+    .section-view { display: none; }
+    .section-view.active { display: block; }
+
+    .menu-toggle { display: none; }
+    @media (max-width: 991px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main { margin-left: 0; }
+      .menu-toggle { display: inline-flex; }
+    }
+    .backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.3); z-index: 1025; }
+    .backdrop.show { display: block; }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <img src="/assets/billji_wordmark.jpg" alt="BillJi" class="brand-img">
+      </div>
+      <nav class="nav-list" id="sidebarNav">
+        <a class="nav-link" data-section="dashboard" href="/admin/dashboard"><i class="bi bi-speedometer2"></i><span>Dashboard</span></a>
+        <a class="nav-link" data-section="users" href="/admin/users"><i class="bi bi-people"></i><span>User Management</span></a>
+        <a class="nav-link" data-section="subscriptions" href="/admin/subscriptions"><i class="bi bi-credit-card-2-front"></i><span>Subscription &amp; Plans</span></a>
+        <a class="nav-link" data-section="orders" href="/admin/orders"><i class="bi bi-bag-check"></i><span>Orders &amp; Payments</span></a>
+        <a class="nav-link" data-section="reports" href="/admin/reports"><i class="bi bi-bar-chart-line"></i><span>Reports &amp; Analytics</span></a>
+        <a class="nav-link" data-section="support" href="/admin/support"><i class="bi bi-headset"></i><span>Support &amp; Complaints</span></a>
+        <a class="nav-link" data-section="notifications" href="/admin/notifications"><i class="bi bi-bell"></i><span>Notifications</span></a>
+        <a class="nav-link" data-section="settings" href="/admin/settings"><i class="bi bi-gear"></i><span>System Settings</span></a>
+        <div class="nav-divider"></div>
+        <a class="nav-link logout" href="/admin/logout"><i class="bi bi-box-arrow-right"></i><span>Logout</span></a>
+      </nav>
+    </aside>
+    <div class="backdrop" id="backdrop"></div>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="d-flex align-items-center gap-3">
+          <button class="btn btn-light menu-toggle" id="menuToggle"><i class="bi bi-list fs-4"></i></button>
+          <h5 id="pageTitle">Dashboard</h5>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <span class="badge-info" id="meRole">Admin</span>
+          <span class="fw-semibold" id="meName">Admin</span>
+        </div>
+      </header>
+
+      <main class="content">
+        <!-- 1. Dashboard -->
+        <section id="sec-dashboard" class="section-view">
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-xl-3"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#FE701A,#FF8A3D)"><i class="bi bi-shop"></i></div><div><div class="v" id="sShops">—</div><div class="l">Total Shops</div></div></div></div>
+            <div class="col-6 col-xl-3"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#1aa053,#49c27a)"><i class="bi bi-check2-circle"></i></div><div><div class="v" id="sActive">—</div><div class="l">Active Shops</div></div></div></div>
+            <div class="col-6 col-xl-3"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#eb6d2f,#f59e4b)"><i class="bi bi-bag-check"></i></div><div><div class="v" id="sOrders">—</div><div class="l">Total Orders</div></div></div></div>
+            <div class="col-6 col-xl-3"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#8b45c9,#b06ee6)"><i class="bi bi-cash-stack"></i></div><div><div class="v" id="sRevenue">—</div><div class="l">Total Revenue</div></div></div></div>
+          </div>
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-xl-3"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#0ea5a3,#3fd0ce)"><i class="bi bi-calendar-day"></i></div><div><div class="v" id="sToday">—</div><div class="l">Orders Today</div></div></div></div>
+            <div class="col-6 col-xl-3"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#e0486b,#f2779a)"><i class="bi bi-slash-circle"></i></div><div><div class="v" id="sInactive">—</div><div class="l">Inactive Shops</div></div></div></div>
+            <div class="col-6 col-xl-3"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#f0a92b,#f7c45e)"><i class="bi bi-hourglass-split"></i></div><div><div class="v" id="sExpiring">—</div><div class="l">Plans Expiring (30d)</div></div></div></div>
+            <div class="col-6 col-xl-3"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#8a94a6,#aab2c5)"><i class="bi bi-x-octagon"></i></div><div><div class="v" id="sExpired">—</div><div class="l">Expired Plans</div></div></div></div>
+          </div>
+          <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="mb-0">Recent Shops</h6>
+              <button class="btn btn-sm btn-outline-secondary" onclick="navigate('users')">View all</button>
+            </div>
+            <div class="table-responsive">
+              <table class="ux">
+                <thead><tr><th>Shop Name</th><th>Email</th><th>Plan End</th><th>Status</th></tr></thead>
+                <tbody id="recentBody"><tr><td colspan="4" class="text-center text-muted py-4">Loading…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. User Management -->
+        <section id="sec-users" class="section-view">
+          <div class="panel">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div class="d-flex align-items-center gap-2">
+                <span>Show</span>
+                <select class="form-select form-select-sm" id="pageSize" style="width:auto">
+                  <option>10</option><option>25</option><option>50</option><option>100</option>
+                </select>
+                <span>entries</span>
+              </div>
+              <div class="d-flex align-items-center gap-2">
+                <input type="search" id="searchInput" class="form-control form-control-sm" placeholder="Search name, email, phone…">
+                <button class="btn btn-brand btn-sm text-nowrap" id="addBtn"><i class="bi bi-plus-lg me-1"></i>Add User</button>
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="ux">
+                <thead><tr><th>Sr No</th><th>Shop Name</th><th>Email</th><th>Phone</th><th>Plan Start</th><th>Plan End</th><th>Action</th></tr></thead>
+                <tbody id="usersBody"><tr><td colspan="7" class="text-center text-muted py-4">Loading…</td></tr></tbody>
+              </table>
+            </div>
+            <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 gap-2">
+              <div class="small text-muted" id="pageInfo">—</div>
+              <div class="d-flex gap-1" id="pages"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. Subscription & Plans -->
+        <section id="sec-subscriptions" class="section-view">
+          <div class="row g-3 mb-4">
+            <div class="col-md-4"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#1aa053,#49c27a)"><i class="bi bi-patch-check"></i></div><div><div class="v" id="subActive">0</div><div class="l">Active Subscriptions</div></div></div></div>
+            <div class="col-md-4"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#f0a92b,#f7c45e)"><i class="bi bi-clock"></i></div><div><div class="v" id="subExpiring">0</div><div class="l">Expiring Within 30d</div></div></div></div>
+            <div class="col-md-4"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#eb4d5c,#f2779a)"><i class="bi bi-exclamation-circle"></i></div><div><div class="v" id="subExpired">0</div><div class="l">Expired / Unassigned</div></div></div></div>
+          </div>
+          <div class="panel">
+            <h6 class="mb-3">Shop Subscription Plans</h6>
+            <div class="table-responsive">
+              <table class="ux">
+                <thead><tr><th>Shop</th><th>Email</th><th>Plan Start</th><th>Plan End</th><th>Plan State</th><th>Quick Extend</th></tr></thead>
+                <tbody id="subBody"><tr><td colspan="6" class="text-center text-muted py-4">Loading…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Orders & Payments -->
+        <section id="sec-orders" class="section-view">
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-xl-3"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#FE701A,#FF8A3D)"><i class="bi bi-receipt"></i></div><div><div class="v" id="payCount">0</div><div class="l">Total Orders</div></div></div></div>
+            <div class="col-6 col-xl-3"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#8b45c9,#b06ee6)"><i class="bi bi-wallet2"></i></div><div><div class="v" id="payTotal">₹0</div><div class="l">Total Revenue</div></div></div></div>
+            <div class="col-6 col-xl-3"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#0ea5a3,#3fd0ce)"><i class="bi bi-qr-code"></i></div><div><div class="v" id="payUpi">₹0</div><div class="l">UPI Collected</div></div></div></div>
+            <div class="col-6 col-xl-3"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#1aa053,#49c27a)"><i class="bi bi-cash"></i></div><div><div class="v" id="payCash">₹0</div><div class="l">Cash Collected</div></div></div></div>
+          </div>
+          <div class="panel">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div class="d-flex align-items-center gap-2">
+                <button type="button" id="ordersBackBtn" class="btn btn-sm btn-light" style="display:none" onclick="clearOrderShop()">
+                  <i class="bi bi-arrow-left me-1"></i>All Shops
+                </button>
+                <h6 class="mb-0" id="ordersHeaderTitle">Shops Overview</h6>
+              </div>
+              <div class="d-flex flex-wrap gap-2">
+                <select id="orderStatusFilter" class="form-select form-select-sm" style="width:auto;display:none">
+                  <option value="">All Statuses</option>
+                  <option value="pending">Pending</option>
+                  <option value="preparing">Preparing</option>
+                  <option value="completed">Completed</option>
+                  <option value="dispatched">Dispatched</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+                <select id="orderPaymentFilter" class="form-select form-select-sm" style="width:auto;display:none">
+                  <option value="">All Methods</option>
+                  <option value="upi">UPI</option>
+                  <option value="cash">Cash</option>
+                  <option value="part_payment">Part Payment</option>
+                </select>
+                <input type="search" id="orderSearch" class="form-control form-control-sm" style="width:auto" placeholder="Search shop…">
+              </div>
+            </div>
+            <div class="table-responsive">
+              <table class="ux">
+                <thead id="ordersTableHead"><tr><th>Shop Name</th><th>Orders</th><th>UPI</th><th>Cash</th><th>Total Revenue</th><th>Action</th></tr></thead>
+                <tbody id="ordersBody"><tr><td colspan="6" class="text-center text-muted py-4">Loading…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. Reports & Analytics -->
+        <section id="sec-reports" class="section-view">
+          <div class="panel">
+            <h6 class="mb-3">Top Performing Shops</h6>
+            <div class="table-responsive">
+              <table class="ux">
+                <thead><tr><th>#</th><th>Shop Name</th><th>Orders</th><th>Revenue</th></tr></thead>
+                <tbody id="topShopsBody"><tr><td colspan="4" class="text-center text-muted py-4">Loading…</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 8. Support & Complaints -->
+        <section id="sec-support" class="section-view">
+          <div class="row g-3 mb-4">
+            <div class="col-md-4"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#eb4d5c,#f2779a)"><i class="bi bi-envelope-exclamation"></i></div><div><div class="v">2</div><div class="l">Open Tickets</div></div></div></div>
+            <div class="col-md-4"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#f0a92b,#f7c45e)"><i class="bi bi-hourglass"></i></div><div><div class="v">1</div><div class="l">In Progress</div></div></div></div>
+            <div class="col-md-4"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#1aa053,#49c27a)"><i class="bi bi-check-all"></i></div><div><div class="v">14</div><div class="l">Resolved This Month</div></div></div></div>
+          </div>
+          <div class="panel">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <h6 class="mb-0">Support Tickets &amp; Complaints</h6>
+              <span class="badge-info">Preview Layout</span>
+            </div>
+            <div class="table-responsive">
+              <table class="ux">
+                <thead><tr><th>Ticket ID</th><th>Shop</th><th>Subject</th><th>Priority</th><th>Status</th><th>Updated</th></tr></thead>
+                <tbody>
+                  <tr><td class="fw-bold">#TKT-1042</td><td>Spice Garden</td><td>Printer KOT formatting issue</td><td><span class="badge-off">High</span></td><td><span class="badge-warn">Open</span></td><td>Today</td></tr>
+                  <tr><td class="fw-bold">#TKT-1041</td><td>Chai Point</td><td>GSTIN update on invoice</td><td><span class="badge-info">Normal</span></td><td><span class="badge-info">In Progress</span></td><td>Yesterday</td></tr>
+                  <tr><td class="fw-bold">#TKT-1038</td><td>Urban Bites</td><td>Menu QR not scanning</td><td><span class="badge-on">Low</span></td><td><span class="badge-on">Resolved</span></td><td>3 days ago</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 9. Notifications -->
+        <section id="sec-notifications" class="section-view">
+          <div class="row g-4">
+            <div class="col-lg-5">
+              <div class="panel">
+                <h6 class="mb-3">Send Broadcast Notification</h6>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold">Target Audience</label>
+                  <select class="form-select" id="notifTarget">
+                    <option>All Active Restaurants</option>
+                    <option>Expiring Subscriptions (30d)</option>
+                    <option>All Registered Users</option>
+                  </select>
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold">Title</label>
+                  <input type="text" class="form-control" id="notifTitle" placeholder="e.g. Scheduled Maintenance">
+                </div>
+                <div class="mb-3">
+                  <label class="form-label fw-semibold">Message</label>
+                  <textarea class="form-control" id="notifMsg" rows="3" placeholder="Write announcement…"></textarea>
+                </div>
+                <button class="btn btn-brand w-100" id="sendNotifBtn"><i class="bi bi-send me-1"></i>Send Notification</button>
+              </div>
+            </div>
+            <div class="col-lg-7">
+              <div class="panel">
+                <h6 class="mb-3">Recent Broadcasts</h6>
+                <div class="table-responsive">
+                  <table class="ux">
+                    <thead><tr><th>Title</th><th>Audience</th><th>Sent</th><th>Status</th></tr></thead>
+                    <tbody id="notifHistory">
+                      <tr><td class="fw-bold">GST Invoice Update v2.1</td><td>All Active Restaurants</td><td>2 days ago</td><td><span class="badge-on">Delivered</span></td></tr>
+                      <tr><td class="fw-bold">Plan Renewal Reminder</td><td>Expiring Subscriptions</td><td>5 days ago</td><td><span class="badge-on">Delivered</span></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 10. System Settings -->
+        <section id="sec-settings" class="section-view">
+          <div class="panel" style="max-width:760px">
+            <h6 class="mb-3">Platform System Settings</h6>
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Platform Name</label>
+                <input type="text" class="form-control" id="sysPlatformName" value="BillJi POS">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Support Email</label>
+                <input type="email" class="form-control" id="sysSupportEmail" value="support@billji.in">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Default Trial Period (Days)</label>
+                <input type="number" class="form-control" id="sysTrialDays" value="14">
+              </div>
+              <div class="col-md-6">
+                <label class="form-label fw-semibold">Default GST Rate (%)</label>
+                <input type="number" class="form-control" id="sysGstRate" value="5">
+              </div>
+              <div class="col-12">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="swMaint">
+                  <label class="form-check-label fw-semibold" for="swMaint">Maintenance Mode (temporarily pause public menu &amp; vendor logins)</label>
+                </div>
+              </div>
+              <div class="col-12">
+                <div class="form-check form-switch">
+                  <input class="form-check-input" type="checkbox" id="swReg" checked>
+                  <label class="form-check-label fw-semibold" for="swReg">Allow New Restaurant Registrations</label>
+                </div>
+              </div>
+              <div class="col-12 pt-2">
+                <button class="btn btn-brand" id="saveSysBtn">Save Settings</button>
+                <span class="ms-2 small text-success fw-bold" id="sysSavedMsg" style="display:none">Settings saved!</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add/Edit User Modal -->
+  <div class="modal fade" id="userModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border:none;border-radius:14px;">
+        <div class="modal-header"><h5 class="modal-title fw-bold" id="modalTitle">Add User</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body">
+          <div id="modalError" class="alert alert-danger py-2" style="display:none"></div>
+          <input type="hidden" id="userId">
+          <div class="mb-3"><label class="form-label fw-semibold">Shop Name</label><input type="text" class="form-control" id="fName"><small class="text-muted" id="nameHint"></small></div>
+          <div class="row">
+            <div class="col-md-6 mb-3"><label class="form-label fw-semibold">Email</label><input type="email" class="form-control" id="fEmail"></div>
+            <div class="col-md-6 mb-3"><label class="form-label fw-semibold">Phone</label><input type="text" class="form-control" id="fPhone"></div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3"><label class="form-label fw-semibold">Plan Start Date</label><input type="date" class="form-control" id="fStart"></div>
+            <div class="col-md-6 mb-3"><label class="form-label fw-semibold">Plan End Date</label><input type="date" class="form-control" id="fEnd"></div>
+          </div>
+          <div class="row">
+            <div class="col-md-6 mb-3"><label class="form-label fw-semibold">Role</label><select class="form-select" id="fRole"><option value="admin">admin</option><option value="user">user</option><option value="staff">staff</option></select></div>
+            <div class="col-md-6 mb-3"><label class="form-label fw-semibold">Status</label><select class="form-select" id="fStatus"><option value="1">Active</option><option value="0">Inactive</option></select></div>
+          </div>
+          <div class="mb-1"><label class="form-label fw-semibold">Password <span class="text-muted fw-normal" id="pwHint"></span></label><input type="text" class="form-control" id="fPassword" autocomplete="new-password"></div>
+        </div>
+        <div class="modal-footer"><button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button><button type="button" class="btn btn-brand" id="saveBtn">Save</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Modal -->
+  <div class="modal fade" id="deleteModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border:none;border-radius:14px;">
+        <div class="modal-body text-center py-4">
+          <div style="width:68px;height:68px;border-radius:50%;background:#fdecee;color:#eb4d5c;display:grid;place-items:center;margin:0 auto 14px;font-size:32px;"><i class="bi bi-exclamation-triangle"></i></div>
+          <h5 class="fw-bold" style="color:var(--ink)">Are you sure?</h5>
+          <p class="text-muted mb-0" id="deleteText">This user will be permanently deleted.</p>
+        </div>
+        <div class="modal-footer justify-content-center border-0 pb-4">
+          <button type="button" class="btn btn-light px-4" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-del px-4" style="width:auto;height:auto;" id="confirmDelete">Yes, delete it</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Modal -->
+  <div class="modal fade" id="qrModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content" style="border:none;border-radius:14px;">
+        <div class="modal-header"><h6 class="modal-title fw-bold" id="qrTitle">QR Code</h6><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+        <div class="modal-body text-center">
+          <img id="qrImg" alt="QR" style="width:210px;height:210px;">
+          <div class="small text-muted mt-2 text-break" id="qrUrl"></div>
+        </div>
+        <div class="modal-footer"><a class="btn btn-brand w-100" id="qrDownload" download>Download PNG</a></div>
+      </div>
+    </div>
+  </div>
+  <!-- Extend Plan Modal -->
+  <div class="modal fade" id="extendModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border:none;border-radius:16px">
+        <div class="modal-header">
+          <div>
+            <h5 class="modal-title fw-bold">Extend Subscription</h5>
+            <div class="small text-muted" id="extShopName"></div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" id="extUserId">
+          <div class="p-3 rounded-3 mb-3 d-flex justify-content-between align-items-center" style="background:#f8f9fc">
+            <div>
+              <div class="small text-muted fw-bold">Current End Date</div>
+              <div class="fw-bold" style="color:var(--ink)" id="extCurrentEnd">—</div>
+            </div>
+            <i class="bi bi-arrow-right text-muted fs-5"></i>
+            <div class="text-end">
+              <div class="small text-muted fw-bold">New End Date</div>
+              <div class="fw-bold text-success" id="extPreviewEnd">—</div>
+            </div>
+          </div>
+
+          <label class="form-label small fw-bold text-muted mb-2">Quick Presets</label>
+          <div class="d-flex flex-wrap gap-2 mb-3" id="extPresets">
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="setExtendPreset(7,'days',this)">+7 Days</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="setExtendPreset(15,'days',this)">+15 Days</button>
+            <button type="button" class="btn btn-sm btn-brand rounded-pill px-3" onclick="setExtendPreset(1,'months',this)">+1 Month</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="setExtendPreset(3,'months',this)">+3 Months</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="setExtendPreset(6,'months',this)">+6 Months</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="setExtendPreset(1,'years',this)">+1 Year</button>
+          </div>
+
+          <label class="form-label small fw-bold text-muted mb-1">Or Custom Duration</label>
+          <div class="input-group">
+            <input type="number" min="1" value="1" id="extAmount" class="form-control" oninput="updateExtendPreview()">
+            <select id="extUnit" class="form-select" style="max-width:130px" onchange="updateExtendPreview()">
+              <option value="days">Days</option>
+              <option value="months" selected>Months</option>
+              <option value="years">Years</option>
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-brand" id="extConfirmBtn" onclick="confirmExtendPlan()">Apply Extension</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="qrRender" style="display:none"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/davidshimjs/qrcodejs/qrcode.min.js"></script>
+  <script>
+    const SECTIONS = {
+      dashboard: 'Dashboard',
+      users: 'User Management',
+      subscriptions: 'Subscription & Plans',
+      orders: 'Orders & Payments',
+      reports: 'Reports & Analytics',
+      support: 'Support & Complaints',
+      notifications: 'Notifications',
+      settings: 'System Settings'
+    };
+
+    const esc = s => (s == null ? '' : String(s)).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+    const fmt = d => { if (!d) return '—'; const p = String(d).slice(0,10).split('-'); return p.length === 3 ? `${p[2]}-${p[1]}-${p[0]}` : d; };
+    const money = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+    const apiGet = url => fetch(url, { credentials: 'same-origin' }).then(r => r.json());
+
+    let currentAdminId = null, allUsers = [], filteredUsers = [], page = 1, pageSize = 10, pendingDeleteId = null;
+    const userModal = new bootstrap.Modal(document.getElementById('userModal'));
+    const deleteModal = new bootstrap.Modal(document.getElementById('deleteModal'));
+    const qrModal = new bootstrap.Modal(document.getElementById('qrModal'));
+    const extendModal = new bootstrap.Modal(document.getElementById('extendModal'));
+
+    function sectionFromPath() {
+      const seg = location.pathname.replace(/^\/admin\/?/, '').split('/')[0];
+      return SECTIONS[seg] ? seg : 'dashboard';
+    }
+
+    function navigate(sec, push = true) {
+      if (!SECTIONS[sec]) sec = 'dashboard';
+      if (push && location.pathname !== '/admin/' + sec) {
+        history.pushState({ sec }, '', '/admin/' + sec);
+      }
+      document.querySelectorAll('.section-view').forEach(el => el.classList.remove('active'));
+      document.getElementById('sec-' + sec).classList.add('active');
+      document.querySelectorAll('#sidebarNav .nav-link[data-section]').forEach(a => {
+        a.classList.toggle('active', a.dataset.section === sec);
+      });
+      document.getElementById('pageTitle').textContent = SECTIONS[sec];
+      document.title = SECTIONS[sec] + ' · BillJi Admin';
+      sidebar.classList.remove('open'); backdrop.classList.remove('show');
+      loadSection(sec);
+    }
+    window.navigate = navigate;
+
+    document.querySelectorAll('#sidebarNav .nav-link[data-section]').forEach(a => {
+      a.addEventListener('click', e => { e.preventDefault(); navigate(a.dataset.section); });
+    });
+    window.addEventListener('popstate', () => navigate(sectionFromPath(), false));
+
+    function loadSection(sec) {
+      if (sec === 'dashboard') loadDashboard();
+      else if (sec === 'users' || sec === 'subscriptions') loadUsers(sec);
+      else if (sec === 'orders') loadOrders();
+      else if (sec === 'reports') loadReports();
+      else if (sec === 'settings') loadSystemSettings();
+    }
+
+    async function loadMe() {
+      const r = await apiGet('/admin/api/me');
+      if (r && r.data) {
+        currentAdminId = r.data.id;
+        document.getElementById('meName').textContent = r.data.email || 'Admin';
+        document.getElementById('meRole').textContent = (r.data.role || 'admin').toUpperCase();
+      }
+    }
+
+    async function loadDashboard() {
+      const r = await apiGet('/admin/api/dashboard');
+      if (!r || !r.data) return;
+      const d = r.data;
+      document.getElementById('sShops').textContent = d.total_shops;
+      document.getElementById('sActive').textContent = d.active_shops;
+      document.getElementById('sOrders').textContent = d.total_orders;
+      document.getElementById('sRevenue').textContent = money(d.total_revenue);
+      document.getElementById('sToday').textContent = d.today_orders;
+      document.getElementById('sInactive').textContent = d.inactive_shops;
+      document.getElementById('sExpiring').textContent = d.expiring_soon;
+      document.getElementById('sExpired').textContent = d.expired;
+      const body = document.getElementById('recentBody');
+      body.innerHTML = (d.recent_shops && d.recent_shops.length)
+        ? d.recent_shops.map(s => `<tr><td class="fw-bold" style="color:var(--ink)">${esc(s.name)}</td><td>${esc(s.email)}</td><td>${fmt(s.plan_end_date)}</td><td>${Number(s.status) ? '<span class="badge-on">Active</span>' : '<span class="badge-off">Inactive</span>'}</td></tr>`).join('')
+        : '<tr><td colspan="4" class="text-center text-muted py-4">No shops yet.</td></tr>';
+    }
+
+    async function loadUsers(sec) {
+      const r = await apiGet('/admin/api/users');
+      allUsers = (r && r.data) || [];
+      if (sec === 'users') applyUserFilter();
+      if (sec === 'subscriptions') renderSubscriptions();
+    }
+
+    function applyUserFilter() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      filteredUsers = q ? allUsers.filter(u => (u.name||'').toLowerCase().includes(q) || (u.email||'').toLowerCase().includes(q) || (u.phone||'').toLowerCase().includes(q)) : allUsers;
+      page = 1;
+      renderUsers();
+    }
+
+    function renderUsers() {
+      const total = filteredUsers.length;
+      const pages = Math.max(1, Math.ceil(total / pageSize));
+      if (page > pages) page = pages;
+      const slice = filteredUsers.slice((page - 1) * pageSize, page * pageSize);
+      document.getElementById('usersBody').innerHTML = slice.length
+        ? slice.map((u, i) => `<tr>
+            <td>${(page - 1) * pageSize + i + 1}</td>
+            <td class="fw-bold" style="color:var(--ink)">${esc(u.name)}</td>
+            <td>${esc(u.email)}</td>
+            <td>${esc(u.phone || '—')}</td>
+            <td>${fmt(u.plan_start_date)}</td>
+            <td>${fmt(u.plan_end_date)}</td>
+            <td><div class="act">
+              ${Number(u.status)
+                ? `<button class="btn btn-sm btn-outline-danger" title="Stop Access" onclick="stopUser(${u.id}, '${esc(u.name).replace(/'/g, "\\'")}')"><i class="bi bi-slash-circle"></i></button>`
+                : `<button class="btn btn-sm btn-success" title="Restore / Approve Access" onclick="approveUser(${u.id})"><i class="bi bi-check-lg"></i></button>`}
+              <button class="btn btn-dl" title="QR" onclick="showQr(${u.id})"><i class="bi bi-qr-code"></i></button>
+              <button class="btn btn-ed" title="Edit" onclick="openEdit(${u.id})"><i class="bi bi-pencil-square"></i></button>
+              <button class="btn btn-del" title="Delete" onclick="askDelete(${u.id}, '${esc(u.name).replace(/'/g, "\\'")}')"><i class="bi bi-trash"></i></button>
+            </div></td>
+          </tr>`).join('')
+        : '<tr><td colspan="7" class="text-center text-muted py-4">No users found.</td></tr>';
+      document.getElementById('pageInfo').textContent = total ? `Showing ${(page - 1) * pageSize + 1} to ${Math.min(page * pageSize, total)} of ${total}` : '0 entries';
+      const pEl = document.getElementById('pages');
+      pEl.innerHTML = '';
+      for (let p = 1; p <= pages; p++) {
+        const b = document.createElement('button');
+        b.className = 'btn btn-sm ' + (p === page ? 'btn-brand' : 'btn-light');
+        b.textContent = p;
+        b.onclick = () => { page = p; renderUsers(); };
+        pEl.appendChild(b);
+      }
+    }
+
+    function renderSubscriptions() {
+      const today = new Date().toISOString().slice(0, 10);
+      const in30 = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+      let act = 0, expSoon = 0, exp = 0;
+      document.getElementById('subBody').innerHTML = allUsers.length
+        ? allUsers.map(u => {
+            const end = u.plan_end_date ? String(u.plan_end_date).slice(0, 10) : '';
+            let badge = '<span class="badge-warn">No Plan</span>';
+            if (!end) { exp++; }
+            else if (end < today) { exp++; badge = '<span class="badge-off">Expired</span>'; }
+            else if (end <= in30) { act++; expSoon++; badge = '<span class="badge-warn">Expiring Soon</span>'; }
+            else { act++; badge = '<span class="badge-on">Active</span>'; }
+            return `<tr>
+              <td class="fw-bold" style="color:var(--ink)">${esc(u.name)}</td>
+              <td>${esc(u.email)}</td>
+              <td>${fmt(u.plan_start_date)}</td>
+              <td>${fmt(u.plan_end_date)}</td>
+              <td>${badge}</td>
+              <td>
+                <div class="d-flex flex-wrap align-items-center gap-1">
+                  <button class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="openExtendModal(${u.id})">
+                    <i class="bi bi-calendar-plus me-1"></i>Extend
+                  </button>
+                  ${Number(u.status)
+                    ? `<button class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="stopUser(${u.id}, '${esc(u.name).replace(/'/g, "\\'")}', 'subscriptions')"><i class="bi bi-slash-circle me-1"></i>Stop Access</button>`
+                    : `<button class="btn btn-sm btn-outline-success rounded-pill px-3" onclick="approveUser(${u.id}, 'subscriptions')"><i class="bi bi-check-circle me-1"></i>Restore</button>`}
+                </div>
+              </td>
+            </tr>`;
+          }).join('')
+        : '<tr><td colspan="6" class="text-center text-muted py-4">No shops found.</td></tr>';
+      document.getElementById('subActive').textContent = act;
+      document.getElementById('subExpiring').textContent = expSoon;
+      document.getElementById('subExpired').textContent = exp;
+    }
+
+    function computeExtendedEnd(u, amount, unit) {
+      const n = Math.max(1, parseInt(amount, 10) || 1);
+      const today = new Date().toISOString().slice(0, 10);
+      const base = (u && u.plan_end_date && String(u.plan_end_date).slice(0, 10) > today)
+        ? new Date(u.plan_end_date) : new Date();
+      if (unit === 'months') base.setMonth(base.getMonth() + n);
+      else if (unit === 'years') base.setFullYear(base.getFullYear() + n);
+      else base.setDate(base.getDate() + n);
+      return base.toISOString().slice(0, 10);
+    }
+
+    window.updateExtendPreview = () => {
+      const id = Number(document.getElementById('extUserId').value);
+      const u = allUsers.find(x => x.id === id);
+      const amount = document.getElementById('extAmount').value;
+      const unit = document.getElementById('extUnit').value;
+      const nextEnd = computeExtendedEnd(u, amount, unit);
+      document.getElementById('extPreviewEnd').textContent = fmt(nextEnd);
+    };
+
+    window.setExtendPreset = (amount, unit, btn) => {
+      document.getElementById('extAmount').value = amount;
+      document.getElementById('extUnit').value = unit;
+      document.querySelectorAll('#extPresets button').forEach(b => {
+        b.className = 'btn btn-sm btn-outline-secondary rounded-pill px-3';
+      });
+      if (btn) btn.className = 'btn btn-sm btn-brand rounded-pill px-3';
+      window.updateExtendPreview();
+    };
+
+    window.openExtendModal = (id) => {
+      const u = allUsers.find(x => x.id === id);
+      if (!u) return;
+      document.getElementById('extUserId').value = id;
+      document.getElementById('extShopName').textContent = u.name + (u.email ? ` · ${u.email}` : '');
+      document.getElementById('extCurrentEnd').textContent = u.plan_end_date ? fmt(u.plan_end_date) : 'No active plan';
+      const defaultBtn = document.querySelectorAll('#extPresets button')[2];
+      window.setExtendPreset(1, 'months', defaultBtn);
+      extendModal.show();
+    };
+
+    window.confirmExtendPlan = async () => {
+      const id = Number(document.getElementById('extUserId').value);
+      const amount = parseInt(document.getElementById('extAmount').value, 10);
+      const unit = document.getElementById('extUnit').value;
+      if (!amount || amount < 1) {
+        document.getElementById('extAmount').focus();
+        return;
+      }
+      const btn = document.getElementById('extConfirmBtn');
+      btn.disabled = true; btn.textContent = 'Saving…';
+      try {
+        await window.extendPlan(id, amount, unit);
+        extendModal.hide();
+      } finally {
+        btn.disabled = false; btn.textContent = 'Apply Extension';
+      }
+    };
+
+    window.extendPlan = async (id, amount, unit = 'days') => {
+      const n = Math.max(1, parseInt(amount, 10) || 0);
+      if (!n) return;
+      const u = allUsers.find(x => x.id === id);
+      const today = new Date().toISOString().slice(0, 10);
+      const nextEnd = computeExtendedEnd(u, n, unit);
+      const payload = { plan_end_date: nextEnd, status: 1 };
+      if (!u || !u.plan_start_date) payload.plan_start_date = today;
+      await fetch('/admin/api/users/' + id, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+        body: JSON.stringify(payload)
+      });
+      loadUsers('subscriptions');
+    };
+
+    window.toggleStatus = async (id, checked) => {
+      await fetch('/admin/api/users/' + id, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+        body: JSON.stringify({ status: checked ? 1 : 0 })
+      });
+      loadUsers('users');
+    };
+
+    window.approveUser = async (id, tab = 'users') => {
+      const r = await fetch('/admin/api/users/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ status: 1 })
+      }).then(res => res.json()).catch(() => null);
+      if (!r || !r.success) {
+        alert((r && r.message) || 'Could not restore access.');
+        return;
+      }
+      loadUsers(tab);
+    };
+
+    window.stopUser = async (id, name, tab = 'users') => {
+      const r = await fetch('/admin/api/users/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ status: 0 })
+      }).then(res => res.json()).catch(() => null);
+      if (!r || !r.success) {
+        alert((r && r.message) || 'Could not stop access.');
+        return;
+      }
+      loadUsers(tab);
+    };
+
+    window.openEdit = (id) => {
+      const u = allUsers.find(x => x.id === id); if (!u) return;
+      document.getElementById('modalTitle').textContent = 'Edit User';
+      document.getElementById('userId').value = u.id;
+      document.getElementById('fName').value = u.name || '';
+      document.getElementById('fName').disabled = true;
+      document.getElementById('nameHint').textContent = 'Shop name cannot be changed.';
+      document.getElementById('fEmail').value = u.email || '';
+      document.getElementById('fPhone').value = u.phone || '';
+      document.getElementById('fStart').value = u.plan_start_date || '';
+      document.getElementById('fEnd').value = u.plan_end_date || '';
+      document.getElementById('fRole').value = u.role || 'admin';
+      document.getElementById('fStatus').value = Number(u.status) ? '1' : '0';
+      document.getElementById('fPassword').value = '';
+      document.getElementById('pwHint').textContent = '(leave blank to keep)';
+      document.getElementById('modalError').style.display = 'none';
+      userModal.show();
+    };
+
+    document.getElementById('addBtn').addEventListener('click', () => {
+      document.getElementById('modalTitle').textContent = 'Add User';
+      document.getElementById('userId').value = '';
+      document.getElementById('fName').value = ''; document.getElementById('fName').disabled = false;
+      document.getElementById('nameHint').textContent = '';
+      document.getElementById('fEmail').value = ''; document.getElementById('fPhone').value = '';
+      document.getElementById('fStart').value = ''; document.getElementById('fEnd').value = '';
+      document.getElementById('fRole').value = 'admin'; document.getElementById('fStatus').value = '1';
+      document.getElementById('fPassword').value = ''; document.getElementById('pwHint').textContent = '';
+      document.getElementById('modalError').style.display = 'none';
+      userModal.show();
+    });
+
+    document.getElementById('saveBtn').addEventListener('click', async () => {
+      const id = document.getElementById('userId').value;
+      const payload = {
+        email: document.getElementById('fEmail').value.trim(),
+        phone: document.getElementById('fPhone').value.trim(),
+        role: document.getElementById('fRole').value,
+        status: Number(document.getElementById('fStatus').value),
+        plan_start_date: document.getElementById('fStart').value || null,
+        plan_end_date: document.getElementById('fEnd').value || null
+      };
+      const pw = document.getElementById('fPassword').value; if (pw) payload.password = pw;
+      if (!id) payload.name = document.getElementById('fName').value.trim();
+      const res = await fetch(id ? '/admin/api/users/' + id : '/admin/api/users', {
+        method: id ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' }, credentials: 'same-origin',
+        body: JSON.stringify(payload)
+      }).then(r => r.json());
+      if (res && res.success) { userModal.hide(); loadUsers('users'); }
+      else { const e = document.getElementById('modalError'); e.textContent = (res && res.message) || 'Failed'; e.style.display = 'block'; }
+    });
+
+    window.askDelete = (id, name) => {
+      if (id === currentAdminId) { alert('You cannot delete your own logged-in account.'); return; }
+      pendingDeleteId = id;
+      document.getElementById('deleteText').textContent = `Delete "${name}"? This cannot be undone.`;
+      deleteModal.show();
+    };
+    document.getElementById('confirmDelete').addEventListener('click', async () => {
+      if (!pendingDeleteId) return;
+      await fetch('/admin/api/users/' + pendingDeleteId, { method: 'DELETE', credentials: 'same-origin' });
+      deleteModal.hide(); pendingDeleteId = null; loadUsers('users');
+    });
+
+    window.showQr = (id) => {
+      const u = allUsers.find(x => x.id === id); if (!u) return;
+      const url = location.origin + '/menu/' + (u.slug || '');
+      const box = document.getElementById('qrRender'); box.innerHTML = '';
+      new QRCode(box, { text: url, width: 256, height: 256 });
+      setTimeout(() => {
+        const c = box.querySelector('canvas');
+        const dataUrl = c ? c.toDataURL('image/png') : (box.querySelector('img')?.src || '');
+        document.getElementById('qrTitle').textContent = u.name + ' · Menu QR';
+        document.getElementById('qrImg').src = dataUrl;
+        document.getElementById('qrUrl').textContent = url;
+        document.getElementById('qrDownload').href = dataUrl;
+        document.getElementById('qrDownload').download = (u.slug || 'menu') + '-qr.png';
+        qrModal.show();
+      }, 50);
+    };
+
+    document.getElementById('searchInput').addEventListener('input', applyUserFilter);
+    document.getElementById('pageSize').addEventListener('change', e => { pageSize = Number(e.target.value); page = 1; renderUsers(); });
+
+    const isDineInOrder = row => {
+      const t = String(row.order_type || '').trim().toLowerCase();
+      const c = String(row.customer_name || '').trim().toLowerCase();
+      return t === 'dine_in' || t === 'dine-in' || t === 'table' || row.table_no != null || /^table\s*\d+/i.test(c);
+    };
+
+    const formatCustomer = row => {
+      const name = (row.customer_name || '').trim();
+      const isGenericWalkin = !name || /^walk-?in(\s+customer)?$/i.test(name);
+      if (isGenericWalkin && isDineInOrder(row)) {
+        return row.table_no != null ? `Table ${row.table_no}` : 'Dine-in Guest';
+      }
+      return name || 'Walk-in';
+    };
+
+    const formatOrderTypeBadge = row => {
+      if (isDineInOrder(row)) {
+        return `<span class="badge-info">Dine-in${row.table_no != null ? ' · T' + esc(row.table_no) : ''}</span>`;
+      }
+      return '<span class="badge-warn">Walk-in</span>';
+    };
+
+    let selectedOrderShop = null;
+
+    function calcPaymentStats(rows) {
+      let totalRevenue = 0, upiCollected = 0, cashCollected = 0;
+      for (const o of rows) {
+        if (String(o.order_status || '').toLowerCase() === 'cancelled') continue;
+        const tot = Number(o.total_amount || 0);
+        const upi = Number(o.upi_amount || 0);
+        const cash = Number(o.cash_amount || 0);
+        const pt = String(o.payment_type || '').toLowerCase();
+        totalRevenue += tot;
+        if (pt === 'upi') upiCollected += (upi > 0 ? upi : tot);
+        else if (pt === 'cash') cashCollected += (cash > 0 ? cash : tot);
+        else { upiCollected += upi; cashCollected += cash; }
+      }
+      return { totalOrders: rows.length, totalRevenue, upiCollected, cashCollected };
+    }
+
+    window.selectOrderShop = (id, name) => {
+      selectedOrderShop = { id, name };
+      document.getElementById('orderSearch').value = '';
+      loadOrders();
+    };
+
+    window.clearOrderShop = () => {
+      selectedOrderShop = null;
+      document.getElementById('orderStatusFilter').value = '';
+      document.getElementById('orderPaymentFilter').value = '';
+      document.getElementById('orderSearch').value = '';
+      loadOrders();
+    };
+
+    async function loadOrders() {
+      const backBtn = document.getElementById('ordersBackBtn');
+      const titleEl = document.getElementById('ordersHeaderTitle');
+      const statusEl = document.getElementById('orderStatusFilter');
+      const payEl = document.getElementById('orderPaymentFilter');
+      const searchEl = document.getElementById('orderSearch');
+      const headEl = document.getElementById('ordersTableHead');
+      const bodyEl = document.getElementById('ordersBody');
+
+      if (!selectedOrderShop) {
+        backBtn.style.display = 'none';
+        statusEl.style.display = 'none';
+        payEl.style.display = 'none';
+        searchEl.placeholder = 'Search shop…';
+        titleEl.textContent = 'Shops Overview';
+        headEl.innerHTML = '<tr><th>Shop Name</th><th>Orders</th><th>UPI</th><th>Cash</th><th>Total Revenue</th><th>Action</th></tr>';
+
+        const r = await apiGet('/admin/api/orders?limit=500');
+        const allRows = (r && r.data) || [];
+        const overall = calcPaymentStats(allRows);
+        document.getElementById('payCount').textContent = overall.totalOrders;
+        document.getElementById('payTotal').textContent = money(overall.totalRevenue);
+        document.getElementById('payUpi').textContent = money(overall.upiCollected);
+        document.getElementById('payCash').textContent = money(overall.cashCollected);
+
+        const byShop = new Map();
+        for (const o of allRows) {
+          const key = o.user_id || o.shop_name || 'unknown';
+          if (!byShop.has(key)) byShop.set(key, { id: o.user_id, name: o.shop_name || 'Shop', orders: [] });
+          byShop.get(key).orders.push(o);
+        }
+        const q = searchEl.value.trim().toLowerCase();
+        const shops = Array.from(byShop.values())
+          .filter(s => !q || s.name.toLowerCase().includes(q))
+          .map(s => ({ ...s, stats: calcPaymentStats(s.orders) }));
+
+        bodyEl.innerHTML = shops.length
+          ? shops.map(s => `<tr style="cursor:pointer" onclick="selectOrderShop(${Number(s.id)}, '${esc(s.name).replace(/'/g, "\\'")}')">
+              <td class="fw-bold" style="color:var(--ink)">${esc(s.name)}</td>
+              <td>${s.stats.totalOrders}</td>
+              <td>${money(s.stats.upiCollected)}</td>
+              <td>${money(s.stats.cashCollected)}</td>
+              <td class="fw-bold">${money(s.stats.totalRevenue)}</td>
+              <td><button type="button" class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="event.stopPropagation(); selectOrderShop(${Number(s.id)}, '${esc(s.name).replace(/'/g, "\\'")}')"><i class="bi bi-eye me-1"></i>View Orders</button></td>
+            </tr>`).join('')
+          : '<tr><td colspan="6" class="text-center text-muted py-4">No shops with orders found.</td></tr>';
+        return;
+      }
+
+      backBtn.style.display = 'inline-block';
+      statusEl.style.display = 'inline-block';
+      payEl.style.display = 'inline-block';
+      searchEl.placeholder = 'Token or customer…';
+      titleEl.textContent = `${selectedOrderShop.name} · Orders & Payments`;
+      headEl.innerHTML = '<tr><th>Token</th><th>Customer</th><th>Type</th><th>Method</th><th>Total</th><th>Status</th><th>Date</th></tr>';
+
+      const qs = new URLSearchParams();
+      qs.set('user_id', selectedOrderShop.id);
+      if (statusEl.value) qs.set('status', statusEl.value);
+      if (payEl.value) qs.set('payment_type', payEl.value);
+      if (searchEl.value.trim()) qs.set('search', searchEl.value.trim());
+
+      const r = await apiGet('/admin/api/orders?' + qs.toString());
+      const rows = (r && r.data) || [];
+      const stats = calcPaymentStats(rows);
+      document.getElementById('payCount').textContent = stats.totalOrders;
+      document.getElementById('payTotal').textContent = money(stats.totalRevenue);
+      document.getElementById('payUpi').textContent = money(stats.upiCollected);
+      document.getElementById('payCash').textContent = money(stats.cashCollected);
+      bodyEl.innerHTML = rows.length
+        ? rows.map(o => `<tr>
+            <td class="fw-bold" style="color:var(--ink)">#${esc(o.token_no)}</td>
+            <td>${esc(formatCustomer(o))}</td>
+            <td>${formatOrderTypeBadge(o)}</td>
+            <td>${esc(o.payment_type || '—')}</td>
+            <td class="fw-bold">${money(o.total_amount)}</td>
+            <td><span class="badge-info">${esc(o.order_status)}</span></td>
+            <td>${fmt(o.order_date)}</td>
+          </tr>`).join('')
+        : '<tr><td colspan="7" class="text-center text-muted py-4">No orders found for this shop.</td></tr>';
+    }
+    document.getElementById('orderStatusFilter').addEventListener('change', loadOrders);
+    document.getElementById('orderPaymentFilter').addEventListener('change', loadOrders);
+    document.getElementById('orderSearch').addEventListener('input', loadOrders);
+
+    async function loadReports() {
+      const r = await apiGet('/admin/api/reports');
+      if (!r || !r.data) return;
+      const top = r.data.top_shops || [];
+      document.getElementById('topShopsBody').innerHTML = top.length
+        ? top.map((s, i) => `<tr><td>${i + 1}</td><td class="fw-bold" style="color:var(--ink)">${esc(s.shop_name)}</td><td>${s.order_count}</td><td class="fw-bold">${money(s.revenue)}</td></tr>`).join('')
+        : '<tr><td colspan="4" class="text-center text-muted py-4">No data.</td></tr>';
+    }
+
+    document.getElementById('sendNotifBtn').addEventListener('click', () => {
+      const title = document.getElementById('notifTitle').value.trim();
+      const target = document.getElementById('notifTarget').value;
+      if (!title) return;
+      const tr = document.createElement('tr');
+      tr.innerHTML = `<td class="fw-bold">${esc(title)}</td><td>${esc(target)}</td><td>Just now</td><td><span class="badge-on">Delivered</span></td>`;
+      document.getElementById('notifHistory').prepend(tr);
+      document.getElementById('notifTitle').value = '';
+      document.getElementById('notifMsg').value = '';
+    });
+
+    async function loadSystemSettings() {
+      const r = await apiGet('/admin/api/settings');
+      if (!r || !r.data) return;
+      const s = r.data;
+      document.getElementById('sysPlatformName').value = s.platform_name || 'BillJi POS';
+      document.getElementById('sysSupportEmail').value = s.support_email || 'support@billji.in';
+      document.getElementById('sysTrialDays').value = s.default_trial_days ?? 14;
+      document.getElementById('sysGstRate').value = s.default_gst_rate ?? 5;
+      document.getElementById('swMaint').checked = Boolean(s.maintenance_mode);
+      document.getElementById('swReg').checked = Boolean(s.allow_registrations);
+    }
+
+    async function saveSystemSettings() {
+      const payload = {
+        platform_name: document.getElementById('sysPlatformName').value.trim(),
+        support_email: document.getElementById('sysSupportEmail').value.trim(),
+        default_trial_days: Number(document.getElementById('sysTrialDays').value),
+        default_gst_rate: Number(document.getElementById('sysGstRate').value),
+        maintenance_mode: document.getElementById('swMaint').checked,
+        allow_registrations: document.getElementById('swReg').checked
+      };
+      const r = await fetch('/admin/api/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify(payload)
+      }).then(res => res.json());
+      const msg = document.getElementById('sysSavedMsg');
+      if (r && r.success) {
+        msg.textContent = payload.maintenance_mode ? 'Saved (Maintenance Mode ON)' : 'Settings saved!';
+        msg.className = 'ms-2 small text-success fw-bold';
+      } else {
+        msg.textContent = (r && r.message) || 'Failed to save settings';
+        msg.className = 'ms-2 small text-danger fw-bold';
+      }
+      msg.style.display = 'inline';
+      setTimeout(() => { msg.style.display = 'none'; }, 3000);
+    }
+
+    document.getElementById('saveSysBtn').addEventListener('click', saveSystemSettings);
+    document.getElementById('swMaint').addEventListener('change', saveSystemSettings);
+
+    const sidebar = document.getElementById('sidebar'), backdrop = document.getElementById('backdrop');
+    document.getElementById('menuToggle').addEventListener('click', () => { sidebar.classList.add('open'); backdrop.classList.add('show'); });
+    backdrop.addEventListener('click', () => { sidebar.classList.remove('open'); backdrop.classList.remove('show'); });
+
+    loadMe();
+    navigate(sectionFromPath(), false);
+  </script>
+</body>
+</html>

@@ -153,7 +153,7 @@ class TableRepository {
         let finalStatus = isFinal ? order_status.toLowerCase() : sessionStatus;
         let sql = `UPDATE orders SET customer_name = ?, customer_mobile = ?, order_note = ?, subtotal_amount = ?, gst_amount = ?, cgst_amount = ?, sgst_amount = ?, total_amount = ?, status = ?, order_status = ?`;
         const params = [
-          customer_name || 'Walk-in Customer',
+          customer_name || (table_no != null ? `Table ${table_no}` : 'Dine-in Guest'),
           customer_mobile || 'N/A',
           order_note || null,
           orderSubtotal,
@@ -182,7 +182,7 @@ class TableRepository {
             userId,
             table_no != null ? table_no : 0,
             table_no,
-            customer_name || 'Walk-in Customer',
+            customer_name || (table_no != null ? `Table ${table_no}` : 'Dine-in Guest'),
             customer_mobile || 'N/A',
             order_note || null,
             orderSubtotal,

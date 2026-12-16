@@ -1,4 +1,4 @@
-import { Loader2, AlertTriangle, Rocket } from 'lucide-react';
+import { Loader2, AlertTriangle, Rocket, Wrench } from 'lucide-react';
 
 export function PageHeader({ title, subtitle, action }) {
   return (
@@ -46,6 +46,28 @@ export function Loader({ label = 'Loading…' }) {
 }
 
 export function ErrorState({ error, onRetry }) {
+  const isMaintenance = error?.isMaintenance || error?.status === 503;
+  if (isMaintenance) {
+    return (
+      <Card className="flex flex-col items-center gap-3 py-12 text-center">
+        <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-50 text-amber-500">
+          <Wrench className="h-6 w-6" />
+        </div>
+        <h2 className="text-base font-bold text-secondary dark:text-white">Scheduled Maintenance</h2>
+        <p className="max-w-md text-sm text-slate-500">
+          {error?.message || 'System is currently under maintenance. Please try again later.'}
+        </p>
+        {onRetry && (
+          <button
+            onClick={onRetry}
+            className="rounded-full bg-primary px-5 py-2 text-sm font-bold text-white hover:bg-primary-dark"
+          >
+            Check again
+          </button>
+        )}
+      </Card>
+    );
+  }
   return (
     <Card className="flex flex-col items-center gap-3 py-12 text-center">
       <AlertTriangle className="h-8 w-8 text-amber-500" />

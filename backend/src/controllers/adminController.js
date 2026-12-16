@@ -1,6 +1,7 @@
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const userRepository = require('../repositories/userRepository');
+const systemSettingsService = require('../services/systemSettingsService');
 const { generateToken } = require('../utils/tokenGenerator');
 const { COOKIE_NAME } = require('../middleware/adminAuthMiddleware');
 
@@ -23,11 +24,15 @@ class AdminController {
   }
 
   usersPage(req, res) {
-    res.sendFile(path.join(viewsDir, 'users.html'));
+    res.sendFile(path.join(viewsDir, 'panel.html'));
   }
 
   dashboardPage(req, res) {
-    res.sendFile(path.join(viewsDir, 'dashboard.html'));
+    res.sendFile(path.join(viewsDir, 'panel.html'));
+  }
+
+  panelPage(req, res) {
+    res.sendFile(path.join(viewsDir, 'panel.html'));
   }
 
   async dashboardData(req, res) {
@@ -65,7 +70,7 @@ class AdminController {
       sameSite: 'lax',
       maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
     });
-    res.redirect('/admin/users');
+    res.redirect('/admin/dashboard');
   }
 
   logout(req, res) {
@@ -79,8 +84,12 @@ class AdminController {
 
   // ---- Users JSON API ----
   async listUsers(req, res) {
-    const users = await userRepository.getAllUsers(req.query.search || '');
-    res.json({ status: true, success: true, data: users });
+    try {
+      const users = await userRepository.getAllUsers(req.query.search || '');
+      res.json({ status: true, success: true, data: users });
+    } catch (err) {
+      res.status(500).json({ status: false, success: false, message: err.message });
+    }
   }
 
   async createUser(req, res) {
@@ -139,6 +148,45 @@ class AdminController {
     }
   }
 
+  async approveUser(req, res) {
+    try {
+      const id = parseInt(req.params.id, 10);
+      const target = await userRepository.findById(id);
+      if (!target) {
+        return res.status(404).json({ status: false, success: false, message: 'User not found' });
+      }
+      const settings = await systemSettingsService.getSettings();
+      const fields = { status: 1 };
+      if (!target.plan_start_date) {
+        const now = new Date();
+        const trialDays = Math.max(0, Number(settings.default_trial_days) || 14);
+        const end = new Date(now.getTime() + trialDays * 86400000);
+        fields.plan_start_date = now.toISOString().slice(0, 10);
+        if (!target.plan_end_date) {
+          fields.plan_end_date = end.toISOString().slice(0, 10);
+        }
+      }
+      await userRepository.updateUser(id, fields);
+      res.json({ status: true, success: true, message: 'Restaurant approved and activated' });
+    } catch (err) {
+      res.status(500).json({ status: false, success: false, message: err.message });
+    }
+  }
+
+  async stopUser(req, res) {
+    try {
+      const id = parseInt(req.params.id, 10);
+      const target = await userRepository.findById(id);
+      if (!target) {
+        return res.status(404).json({ status: false, success: false, message: 'User not found' });
+      }
+      await userRepository.updateUser(id, { status: 0 });
+      res.json({ status: true, success: true, message: 'Shop access stopped' });
+    } catch (err) {
+      res.status(500).json({ status: false, success: false, message: err.message });
+    }
+  }
+
   async deleteUser(req, res) {
     try {
       const id = parseInt(req.params.id, 10);
@@ -150,6 +198,82 @@ class AdminController {
         return res.status(404).json({ status: false, success: false, message: 'User not found' });
       }
       res.json({ status: true, success: true, message: 'User deleted' });
+    } catch (err) {
+      res.status(500).json({ status: false, success: false, message: err.message });
+    }
+  }
+
+  async restaurants(req, res) {
+    try {
+      const data = await userRepository.getRestaurants(req.query.search || '');
+      res.json({ status: true, success: true, data });
+    } catch (err) {
+      res.status(500).json({ status: false, success: false, message: err.message });
+    }
+  }
+
+  async orders(req, res) {
+    try {
+      const data = await userRepository.getAdminOrders({
+        userId: req.query.user_id || '',
+        status: req.query.status || '',
+        paymentType: req.query.payment_type || '',
+        search: req.query.search || '',
+        limit: req.query.limit || 200
+      });
+      res.json({ status: true, success: true, data });
+    } catch (err) {
+      res.status(500).json({ status: false, success: false, message: err.message });
+    }
+  }
+
+  async orderDetail(req, res) {
+    try {
+      const id = parseInt(req.params.id, 10);
+      const data = await userRepository.getAdminOrderById(id);
+      if (!data) {
+        return res.status(404).json({ status: false, success: false, message: 'Order not found' });
+      }
+      res.json({ status: true, success: true, data });
+    } catch (err) {
+      res.status(500).json({ status: false, success: false, message: err.message });
+    }
+  }
+
+  async payments(req, res) {
+    try {
+      const data = await userRepository.getAdminPayments({
+        paymentType: req.query.payment_type || '',
+        limit: req.query.limit || 100
+      });
+      res.json({ status: true, success: true, data });
+    } catch (err) {
+      res.status(500).json({ status: false, success: false, message: err.message });
+    }
+  }
+
+  async reports(req, res) {
+    try {
+      const data = await userRepository.getAdminReports();
+      res.json({ status: true, success: true, data });
+    } catch (err) {
+      res.status(500).json({ status: false, success: false, message: err.message });
+    }
+  }
+
+  async getSettings(req, res) {
+    try {
+      const data = await systemSettingsService.getSettings();
+      res.json({ status: true, success: true, data });
+    } catch (err) {
+      res.status(500).json({ status: false, success: false, message: err.message });
+    }
+  }
+
+  async updateSettings(req, res) {
+    try {
+      const data = await systemSettingsService.updateSettings(req.body || {});
+      res.json({ status: true, success: true, message: 'Settings saved', data });
     } catch (err) {
       res.status(500).json({ status: false, success: false, message: err.message });
     }

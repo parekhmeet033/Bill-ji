@@ -15,6 +15,8 @@ const reportRoutes = require('./routes/reportRoutes');
 const tableRoutes = require('./routes/tableRoutes');
 const marketingRoutes = require('./routes/marketingRoutes');
 const { pickLang } = require('./utils/i18n');
+const systemSettingsService = require('./services/systemSettingsService');
+const maintenanceMiddleware = require('./middleware/maintenanceMiddleware');
 
 const app = express();
 
@@ -85,6 +87,32 @@ app.use('/', adminRoutes);
 app.use('/', publicRoutes);
 
 // ૧૧. બેકએન્ડ JSON API રાઉટ્સ
+app.get('/api/system-status', async (req, res) => {
+  try {
+    const settings = await systemSettingsService.getSettings();
+    return res.status(200).json({
+      status: true,
+      success: true,
+      data: {
+        maintenance_mode: Boolean(settings.maintenance_mode),
+        platform_name: settings.platform_name,
+        support_email: settings.support_email
+      }
+    });
+  } catch (err) {
+    return res.status(200).json({
+      status: true,
+      success: true,
+      data: {
+        maintenance_mode: false,
+        platform_name: 'BillJi POS',
+        support_email: 'support@billji.in'
+      }
+    });
+  }
+});
+
+app.use('/api', maintenanceMiddleware);
 app.use('/api', authRoutes);
 app.use('/api', dashboardRoutes);
 app.use('/api', settingsRoutes);

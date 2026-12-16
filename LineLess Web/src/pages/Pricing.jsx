@@ -71,7 +71,7 @@ export default function Pricing({ onOpenDemoModal }) {
                 </span>
               </div>
               <div className="mt-3 sm:mt-0 text-left sm:text-right">
-                <span className="text-xs font-bold text-emerald-600 bg-emerald-100 px-3 py-1 rounded-full">
+                <span className="text-xs font-bold text-emerald-600 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60 px-3 py-1 rounded-full">
                   100% Free Updates Included
                 </span>
               </div>

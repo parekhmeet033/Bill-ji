@@ -3,6 +3,7 @@ const userRepository = require('../repositories/userRepository');
 const orderRepository = require('../repositories/orderRepository');
 const { emitDashboardUpdate } = require('../config/socket');
 const { generateToken } = require('../utils/tokenGenerator');
+const { isPlanExpired } = require('../utils/planUtils');
 
 class AuthService {
   async login(email, password, deviceId, deviceType, fcmToken) {
@@ -17,6 +18,17 @@ class AuthService {
       if (password !== user.password) {
         throw new Error('Invalid email or password');
       }
+    }
+
+    if (isPlanExpired(user)) {
+      if (Number(user.status) !== 0) {
+        await userRepository.updateUser(user.id, { status: 0 });
+      }
+      throw new Error('Your plan has expired. Please renew your subscription to continue.');
+    }
+
+    if (user.status !== undefined && Number(user.status) === 0) {
+      throw new Error('Your shop access has been stopped by the administrator. Please contact support.');
     }
 
     // Update device_id and fcm_token if provided

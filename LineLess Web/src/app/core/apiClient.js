@@ -12,7 +12,38 @@ export class ApiError extends Error {
     this.name = 'ApiError';
     this.status = status;
     this.data = data;
+    this.isMaintenance = status === 503 || Boolean(data && data.maintenance);
   }
+}
+
+function throwApiError(res, data, fallbackMessage) {
+  if (res.status === 401) {
+    clearSession();
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('billji:unauthorized', { detail: { message: data && data.message } }));
+    }
+  }
+  const isMaintenance = res.status === 503 || Boolean(data && data.maintenance);
+  if (isMaintenance && typeof window !== 'undefined') {
+    window.dispatchEvent(
+      new CustomEvent('billji:maintenance', {
+        detail: {
+          active: true,
+          message: data && data.message,
+          platformName: data && data.platform_name,
+          supportEmail: data && data.support_email,
+        },
+      }),
+    );
+  }
+  const message =
+    (data && (data.message || data.error)) ||
+    (res.status === 401
+      ? 'Session expired. Please sign in again.'
+      : isMaintenance
+        ? 'System is currently under maintenance. Please try again later.'
+        : fallbackMessage);
+  throw new ApiError(message, res.status, data);
 }
 
 async function request(method, path, { body, auth = true, signal } = {}) {
@@ -49,12 +80,7 @@ async function request(method, path, { body, auth = true, signal } = {}) {
   // Backend wraps responses as { status, success, message, data, ... }.
   const ok = res.ok && (data == null || data.status !== false);
   if (!ok) {
-    // Auth expired/invalid → drop the session so the app redirects to /login.
-    if (res.status === 401) clearSession();
-    const message =
-      (data && (data.message || data.error)) ||
-      (res.status === 401 ? 'Session expired. Please sign in again.' : 'Request failed.');
-    throw new ApiError(message, res.status, data);
+    throwApiError(res, data, 'Request failed.');
   }
 
   return data;
@@ -79,8 +105,7 @@ async function postForm(path, formData, { auth = true } = {}) {
   if (text) { try { data = JSON.parse(text); } catch { data = text; } }
   const ok = res.ok && (data == null || data.status !== false);
   if (!ok) {
-    if (res.status === 401) clearSession();
-    throw new ApiError((data && (data.message || data.error)) || 'Upload failed.', res.status, data);
+    throwApiError(res, data, 'Upload failed.');
   }
   return data;
 }

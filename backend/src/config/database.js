@@ -114,6 +114,9 @@ async function initDatabase() {
         profile_banner VARCHAR(255) NULL,
         user_pin VARCHAR(50) NULL,
         slug VARCHAR(255) NULL,
+        status TINYINT DEFAULT 1,
+        plan_start_date DATE NULL,
+        plan_end_date DATE NULL,
         fcm_token VARCHAR(255) NULL,
         device_id VARCHAR(255) NULL,
         device_type VARCHAR(50) NULL,
@@ -121,6 +124,23 @@ async function initDatabase() {
         updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
     `);
+
+    // Ensure admin-panel columns exist on pre-existing `users` tables
+    const userMigrations = [
+      { col: 'slug', def: 'VARCHAR(255) NULL' },
+      { col: 'status', def: 'TINYINT DEFAULT 1' },
+      { col: 'plan_start_date', def: 'DATE NULL' },
+      { col: 'plan_end_date', def: 'DATE NULL' }
+    ];
+    for (const { col, def } of userMigrations) {
+      const [cols] = await connection.query(
+        `SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = 'users' AND COLUMN_NAME = ? LIMIT 1`,
+        [dbName, col]
+      );
+      if (cols.length === 0) {
+        await connection.query(`ALTER TABLE users ADD COLUMN ${col} ${def}`);
+      }
+    }
 
     // 2. Shop Settings table
     await connection.query(`
