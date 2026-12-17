@@ -20,7 +20,9 @@ function parseCookies(req) {
 function getAdminFromRequest(req) {
   const token = parseCookies(req)[COOKIE_NAME];
   if (!token) return null;
-  return verifyToken(token); // { id, email, role } or null
+  const decoded = verifyToken(token); // { id, email, role } or null
+  if (!decoded || decoded.role !== 'super_admin') return null;
+  return decoded;
 }
 
 // Gate for HTML pages: redirect to login when not authenticated.

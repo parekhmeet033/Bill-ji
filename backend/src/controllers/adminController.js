@@ -1,6 +1,7 @@
 const path = require('path');
 const bcrypt = require('bcryptjs');
 const userRepository = require('../repositories/userRepository');
+const supportRepository = require('../repositories/supportRepository');
 const systemSettingsService = require('../services/systemSettingsService');
 const { generateToken } = require('../utils/tokenGenerator');
 const { COOKIE_NAME } = require('../middleware/adminAuthMiddleware');
@@ -61,14 +62,18 @@ class AdminController {
     } catch (_) {
       ok = false;
     }
-    if (!ok && password === user.password) ok = true; // legacy plaintext fallback
     if (!ok) return render('Invalid email or password');
+
+    if (user.role !== 'super_admin') {
+      return render('Access denied: Super Admin privileges required');
+    }
 
     const token = generateToken(user);
     res.cookie(COOKIE_NAME, token, {
       httpOnly: true,
-      sameSite: 'lax',
-      maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
+      sameSite: 'strict',
+      secure: process.env.NODE_ENV === 'production',
+      maxAge: 4 * 60 * 60 * 1000 // 4 hours
     });
     res.redirect('/admin/dashboard');
   }
@@ -256,6 +261,29 @@ class AdminController {
     try {
       const data = await userRepository.getAdminReports();
       res.json({ status: true, success: true, data });
+    } catch (err) {
+      res.status(500).json({ status: false, success: false, message: err.message });
+    }
+  }
+
+  async listSupport(req, res) {
+    try {
+      const data = await supportRepository.getAllTickets();
+      res.json({ status: true, success: true, data });
+    } catch (err) {
+      res.status(500).json({ status: false, success: false, message: err.message });
+    }
+  }
+
+  async updateSupport(req, res) {
+    try {
+      const id = parseInt(req.params.id, 10);
+      const { status, admin_reply } = req.body;
+      const ok = await supportRepository.updateTicket(id, { status, admin_reply });
+      if (!ok) {
+        return res.status(404).json({ status: false, success: false, message: 'Ticket not found' });
+      }
+      res.json({ status: true, success: true, message: 'Ticket updated' });
     } catch (err) {
       res.status(500).json({ status: false, success: false, message: err.message });
     }

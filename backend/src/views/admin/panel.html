@@ -115,7 +115,6 @@
         </div>
         <div class="d-flex align-items-center gap-2">
           <span class="badge-info" id="meRole">Admin</span>
-          <span class="fw-semibold" id="meName">Admin</span>
         </div>
       </header>
 
@@ -254,22 +253,19 @@
         <!-- 8. Support & Complaints -->
         <section id="sec-support" class="section-view">
           <div class="row g-3 mb-4">
-            <div class="col-md-4"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#eb4d5c,#f2779a)"><i class="bi bi-envelope-exclamation"></i></div><div><div class="v">2</div><div class="l">Open Tickets</div></div></div></div>
-            <div class="col-md-4"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#f0a92b,#f7c45e)"><i class="bi bi-hourglass"></i></div><div><div class="v">1</div><div class="l">In Progress</div></div></div></div>
-            <div class="col-md-4"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#1aa053,#49c27a)"><i class="bi bi-check-all"></i></div><div><div class="v">14</div><div class="l">Resolved This Month</div></div></div></div>
+            <div class="col-md-4"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#eb4d5c,#f2779a)"><i class="bi bi-envelope-exclamation"></i></div><div><div class="v" id="supOpen">0</div><div class="l">Open Tickets</div></div></div></div>
+            <div class="col-md-4"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#f0a92b,#f7c45e)"><i class="bi bi-hourglass"></i></div><div><div class="v" id="supProgress">0</div><div class="l">In Progress</div></div></div></div>
+            <div class="col-md-4"><div class="stat"><div class="ic" style="background:linear-gradient(135deg,#1aa053,#49c27a)"><i class="bi bi-check-all"></i></div><div><div class="v" id="supResolved">0</div><div class="l">Resolved This Month</div></div></div></div>
           </div>
           <div class="panel">
             <div class="d-flex justify-content-between align-items-center mb-3">
               <h6 class="mb-0">Support Tickets &amp; Complaints</h6>
-              <span class="badge-info">Preview Layout</span>
             </div>
             <div class="table-responsive">
               <table class="ux">
-                <thead><tr><th>Ticket ID</th><th>Shop</th><th>Subject</th><th>Priority</th><th>Status</th><th>Updated</th></tr></thead>
-                <tbody>
-                  <tr><td class="fw-bold">#TKT-1042</td><td>Spice Garden</td><td>Printer KOT formatting issue</td><td><span class="badge-off">High</span></td><td><span class="badge-warn">Open</span></td><td>Today</td></tr>
-                  <tr><td class="fw-bold">#TKT-1041</td><td>Chai Point</td><td>GSTIN update on invoice</td><td><span class="badge-info">Normal</span></td><td><span class="badge-info">In Progress</span></td><td>Yesterday</td></tr>
-                  <tr><td class="fw-bold">#TKT-1038</td><td>Urban Bites</td><td>Menu QR not scanning</td><td><span class="badge-on">Low</span></td><td><span class="badge-on">Resolved</span></td><td>3 days ago</td></tr>
+                <thead><tr><th>Ticket ID</th><th>Shop</th><th>Contact</th><th>Subject &amp; Message</th><th>Status</th><th>Updated</th></tr></thead>
+                <tbody id="supportBody">
+                  <tr><td colspan="6" class="text-center text-muted py-4">No support tickets yet.</td></tr>
                 </tbody>
               </table>
             </div>
@@ -308,8 +304,7 @@
                   <table class="ux">
                     <thead><tr><th>Title</th><th>Audience</th><th>Sent</th><th>Status</th></tr></thead>
                     <tbody id="notifHistory">
-                      <tr><td class="fw-bold">GST Invoice Update v2.1</td><td>All Active Restaurants</td><td>2 days ago</td><td><span class="badge-on">Delivered</span></td></tr>
-                      <tr><td class="fw-bold">Plan Renewal Reminder</td><td>Expiring Subscriptions</td><td>5 days ago</td><td><span class="badge-on">Delivered</span></td></tr>
+                      <tr id="notifEmpty"><td colspan="4" class="text-center text-muted py-4">No broadcasts sent yet.</td></tr>
                     </tbody>
                   </table>
                 </div>
@@ -499,6 +494,15 @@
     const qrModal = new bootstrap.Modal(document.getElementById('qrModal'));
     const extendModal = new bootstrap.Modal(document.getElementById('extendModal'));
 
+    // Auto-logout after 30 minutes of inactivity
+    let idleTimer = null;
+    function resetIdleTimer() {
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(() => { location.href = '/admin/logout'; }, 30 * 60 * 1000);
+    }
+    ['mousemove', 'keydown', 'click', 'scroll'].forEach(ev => document.addEventListener(ev, resetIdleTimer, { passive: true }));
+    resetIdleTimer();
+
     function sectionFromPath() {
       const seg = location.pathname.replace(/^\/admin\/?/, '').split('/')[0];
       return SECTIONS[seg] ? seg : 'dashboard';
@@ -531,6 +535,7 @@
       else if (sec === 'users' || sec === 'subscriptions') loadUsers(sec);
       else if (sec === 'orders') loadOrders();
       else if (sec === 'reports') loadReports();
+      else if (sec === 'support') loadSupport();
       else if (sec === 'settings') loadSystemSettings();
     }
 
@@ -538,8 +543,7 @@
       const r = await apiGet('/admin/api/me');
       if (r && r.data) {
         currentAdminId = r.data.id;
-        document.getElementById('meName').textContent = r.data.email || 'Admin';
-        document.getElementById('meRole').textContent = (r.data.role || 'admin').toUpperCase();
+        document.getElementById('meRole').textContent = 'SUPER ADMIN';
       }
     }
 
@@ -557,7 +561,7 @@
       document.getElementById('sExpired').textContent = d.expired;
       const body = document.getElementById('recentBody');
       body.innerHTML = (d.recent_shops && d.recent_shops.length)
-        ? d.recent_shops.map(s => `<tr><td class="fw-bold" style="color:var(--ink)">${esc(s.name)}</td><td>${esc(s.email)}</td><td>${fmt(s.plan_end_date)}</td><td>${Number(s.status) ? '<span class="badge-on">Active</span>' : '<span class="badge-off">Inactive</span>'}</td></tr>`).join('')
+        ? d.recent_shops.map(s => `<tr><td class="fw-bold" style="color:var(--ink)">${esc(s.name)}</td><td>${s.role === 'super_admin' ? '—' : esc(s.email)}</td><td>${fmt(s.plan_end_date)}</td><td>${Number(s.status) ? '<span class="badge-on">Active</span>' : '<span class="badge-off">Inactive</span>'}</td></tr>`).join('')
         : '<tr><td colspan="4" class="text-center text-muted py-4">No shops yet.</td></tr>';
     }
 
@@ -988,10 +992,67 @@
         : '<tr><td colspan="4" class="text-center text-muted py-4">No data.</td></tr>';
     }
 
+    async function loadSupport() {
+      const r = await apiGet('/admin/api/support');
+      if (!r || !r.data) return;
+      const s = r.data.summary || {};
+      document.getElementById('supOpen').textContent = s.open || 0;
+      document.getElementById('supProgress').textContent = s.in_progress || 0;
+      document.getElementById('supResolved').textContent = s.resolved || 0;
+      const rows = r.data.tickets || [];
+      document.getElementById('supportBody').innerHTML = rows.length
+        ? rows.map(t => `<tr>
+            <td class="fw-bold" style="color:var(--ink)">#TKT-${t.id}</td>
+            <td><div class="fw-bold" style="color:var(--ink)">${esc(t.display_shop)}</div><div class="small text-muted">${esc(t.name)}</div></td>
+            <td><div class="small">${esc(t.mobile)}</div><div class="small text-muted">${esc(t.email)}</div></td>
+            <td style="max-width:280px">
+              <div class="fw-bold" style="color:var(--ink)">${esc(t.subject || 'Support Request')}</div>
+              <div class="small text-muted">${esc(t.message)}</div>
+              ${t.admin_reply ? `<div class="small text-success mt-1"><strong>Reply:</strong> ${esc(t.admin_reply)}</div>` : ''}
+            </td>
+            <td>
+              <select class="form-select form-select-sm" style="width:130px" onchange="updateSupportStatus(${t.id}, this.value)">
+                <option value="open" ${t.status === 'open' ? 'selected' : ''}>Open</option>
+                <option value="in_progress" ${t.status === 'in_progress' ? 'selected' : ''}>In Progress</option>
+                <option value="resolved" ${t.status === 'resolved' ? 'selected' : ''}>Resolved</option>
+              </select>
+            </td>
+            <td>
+              <div class="small text-muted mb-1">${fmt(t.updated_at || t.created_at)}</div>
+              <button class="btn btn-sm btn-outline-primary rounded-pill px-2" onclick="replySupport(${t.id}, '${esc(t.admin_reply || '').replace(/'/g, "\\'")}')">Reply</button>
+            </td>
+          </tr>`).join('')
+        : '<tr><td colspan="6" class="text-center text-muted py-4">No support tickets yet.</td></tr>';
+    }
+
+    window.updateSupportStatus = async (id, status) => {
+      await fetch('/admin/api/support/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ status })
+      });
+      loadSupport();
+    };
+
+    window.replySupport = async (id, existing) => {
+      const reply = prompt('Enter reply for #TKT-' + id + ':', existing || '');
+      if (reply === null) return;
+      await fetch('/admin/api/support/' + id, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ admin_reply: reply.trim() })
+      });
+      loadSupport();
+    };
+
     document.getElementById('sendNotifBtn').addEventListener('click', () => {
       const title = document.getElementById('notifTitle').value.trim();
       const target = document.getElementById('notifTarget').value;
       if (!title) return;
+      const emptyRow = document.getElementById('notifEmpty');
+      if (emptyRow) emptyRow.remove();
       const tr = document.createElement('tr');
       tr.innerHTML = `<td class="fw-bold">${esc(title)}</td><td>${esc(target)}</td><td>Just now</td><td><span class="badge-on">Delivered</span></td>`;
       document.getElementById('notifHistory').prepend(tr);

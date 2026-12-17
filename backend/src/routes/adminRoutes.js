@@ -1,8 +1,24 @@
 const express = require('express');
+const rateLimit = require('express-rate-limit');
 const adminController = require('../controllers/adminController');
 const { requireAdminPage, requireAdminApi } = require('../middleware/adminAuthMiddleware');
 
 const router = express.Router();
+
+const adminLoginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 5,
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (req, res) => {
+    const loc = String(res.getHeader('location') || '');
+    return res.statusCode < 400 && !loc.includes('error=');
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  handler: (req, res) => {
+    res.redirect('/admin/login?error=' + encodeURIComponent('Too many failed login attempts. Try again in 15 minutes.'));
+  }
+});
 
 // Relax CSP for the admin panel only (CDN assets + inline scripts).
 // The strict helmet policy still applies to the rest of the app.
@@ -24,7 +40,7 @@ router.use((req, res, next) => {
 // ---- Pages ----
 router.get('/admin', requireAdminPage, (req, res) => res.redirect('/admin/dashboard'));
 router.get('/admin/login', (req, res) => adminController.loginPage(req, res));
-router.post('/admin/login', (req, res) => adminController.login(req, res));
+router.post('/admin/login', adminLoginLimiter, (req, res) => adminController.login(req, res));
 router.get('/admin/logout', (req, res) => adminController.logout(req, res));
 router.get('/admin/dashboard', requireAdminPage, (req, res) => adminController.dashboardPage(req, res));
 router.get('/admin/restaurants', requireAdminPage, (req, res) => adminController.panelPage(req, res));
@@ -53,6 +69,8 @@ router.get('/admin/api/orders', requireAdminApi, (req, res) => adminController.o
 router.get('/admin/api/orders/:id', requireAdminApi, (req, res) => adminController.orderDetail(req, res));
 router.get('/admin/api/payments', requireAdminApi, (req, res) => adminController.payments(req, res));
 router.get('/admin/api/reports', requireAdminApi, (req, res) => adminController.reports(req, res));
+router.get('/admin/api/support', requireAdminApi, (req, res) => adminController.listSupport(req, res));
+router.put('/admin/api/support/:id', requireAdminApi, (req, res) => adminController.updateSupport(req, res));
 router.get('/admin/api/settings', requireAdminApi, (req, res) => adminController.getSettings(req, res));
 router.put('/admin/api/settings', requireAdminApi, (req, res) => adminController.updateSettings(req, res));
 

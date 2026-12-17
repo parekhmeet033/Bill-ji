@@ -3,7 +3,7 @@ const userRepository = require('../repositories/userRepository');
 const orderRepository = require('../repositories/orderRepository');
 const { emitDashboardUpdate } = require('../config/socket');
 const { generateToken } = require('../utils/tokenGenerator');
-const { isPlanExpired } = require('../utils/planUtils');
+const { isPlanExpired, toLocalDateStr } = require('../utils/planUtils');
 
 class AuthService {
   async login(email, password, deviceId, deviceType, fcmToken) {
@@ -44,7 +44,9 @@ class AuthService {
         email: user.email,
         phone: user.phone || null,
         role: user.role || 'user',
-        profile_image: user.profile_image || null
+        profile_image: user.profile_image || null,
+        plan_start_date: toLocalDateStr(user.plan_start_date) || null,
+        plan_end_date: toLocalDateStr(user.plan_end_date) || null
       }
     };
   }

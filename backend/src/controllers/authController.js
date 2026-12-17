@@ -1,6 +1,7 @@
 const authService = require('../services/authService');
 const systemSettingsService = require('../services/systemSettingsService');
 const userRepository = require('../repositories/userRepository');
+const { toLocalDateStr } = require('../utils/planUtils');
 const { successResponse, errorResponse } = require('../utils/responseFormatter');
 
 class AuthController {
@@ -57,7 +58,9 @@ class AuthController {
           email: user.email,
           phone: user.phone || null,
           role: user.role || 'user',
-          profile_image: user.profile_image || null
+          profile_image: user.profile_image || null,
+          plan_start_date: toLocalDateStr(user.plan_start_date) || null,
+          plan_end_date: toLocalDateStr(user.plan_end_date) || null
         }
       });
     } catch (err) {

@@ -1,21 +1,22 @@
-import { useState } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft,
-  Headphones,
   Globe,
   Phone,
   Mail,
   MapPin,
   ChevronRight,
-  Clock,
   User,
   Smartphone,
   AlignLeft,
   Send,
   CheckCircle2,
-  X
+  X,
 } from 'lucide-react';
+import { apiClient } from '../../core/apiClient';
+import { PageHeader, Card } from '../../components/ui';
+import { validateEmail } from '../../../utils/validation';
 
 const WEBSITE = 'https://bill-ji.com/';
 const PHONE_1 = '+919974723326';
@@ -28,7 +29,6 @@ const FB_URL = 'https://www.facebook.com/profile.php?id=61596494626375';
 const INSTA_URL = 'https://www.instagram.com/billji.official/?hl=en';
 const LINKEDIN_URL = 'https://www.linkedin.com/company/goal-scripture/';
 
-// Vector Brand Icons
 function WhatsAppIcon({ className = 'h-5 w-5' }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor">
@@ -72,8 +72,6 @@ function LinkedInIcon({ className = 'h-6 w-6' }) {
 
 export default function SupportPage() {
   const navigate = useNavigate();
-
-  // Form state
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
   const [email, setEmail] = useState('');
@@ -81,265 +79,107 @@ export default function SupportPage() {
   const [message, setMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
-
-  // Call chooser modal state
+  const [submitErr, setSubmitErr] = useState('');
+  const [tickets, setTickets] = useState([]);
   const [showCallModal, setShowCallModal] = useState(false);
 
-  const handleSubmit = (e) => {
+  const loadTickets = useCallback(async () => {
+    try {
+      const res = await apiClient.get('support');
+      setTickets((res && res.data) || []);
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get('support')
+      .then((res) => {
+        if (active) setTickets((res && res.data) || []);
+      })
+      .catch(() => {
+        /* ignore */
+      });
+    return () => { active = false; };
+  }, []);
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitErr('');
     if (!name.trim() || !mobile.trim() || !email.trim() || !message.trim()) {
-      alert('Please fill in all required fields.');
+      setSubmitErr('Please fill in all required fields.');
+      return;
+    }
+    if (!/^\d{10}$/.test(mobile.trim())) {
+      setSubmitErr('Mobile number must be exactly 10 digits.');
+      return;
+    }
+    const emailErr = validateEmail(email);
+    if (emailErr) {
+      setSubmitErr(emailErr);
       return;
     }
     setSubmitting(true);
-    setTimeout(() => {
-      setSubmitting(false);
+    try {
+      await apiClient.post('support', {
+        name: name.trim(),
+        mobile: mobile.trim(),
+        email: email.trim(),
+        subject: subject.trim(),
+        message: message.trim(),
+      });
       setSubmitted(true);
       setName('');
       setMobile('');
       setEmail('');
       setSubject('');
       setMessage('');
+      loadTickets();
       setTimeout(() => setSubmitted(false), 5000);
-    }, 500);
+    } catch (err) {
+      setSubmitErr(err?.message || 'Could not submit your message. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-[#0B1120] text-slate-900 dark:text-slate-100 antialiased font-sans transition-colors">
-      {/* Top Container with Centered Constraint */}
-      <div className="mx-auto max-w-md sm:max-w-lg lg:max-w-xl">
-        {/* Curved Branded Orange Header (matching exact mobile design) */}
-        <div className="relative overflow-hidden rounded-b-[2.2rem] sm:rounded-b-[2.5rem] bg-gradient-to-br from-[#FE701A] to-[#FF8A3D] px-5 pb-8 pt-5 text-white shadow-lg">
-          {/* Large Translucent Headset Watermark in Top-Right */}
-          <Headphones
-            aria-hidden="true"
-            className="pointer-events-none absolute -right-3 -top-2 h-28 w-28 text-white/20 select-none stroke-[1.5] sm:h-36 sm:w-36"
-          />
+    <>
+      <div className="mb-3">
+        <button
+          type="button"
+          onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/app/settings'))}
+          className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-bold text-slate-700 shadow-sm transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        >
+          <ArrowLeft className="h-4 w-4" />
+          <span>Back</span>
+        </button>
+      </div>
 
-          {/* Top Back Navigation Bar */}
-          <div className="relative z-10 flex items-center">
-            <button
-              type="button"
-              onClick={() => navigate('/app/settings')}
-              aria-label="Back to Settings"
-              className="flex h-9 w-9 items-center justify-center rounded-full text-white transition-transform hover:scale-110 active:scale-95 focus:outline-none"
-            >
-              <ArrowLeft className="h-6 w-6 stroke-[2.5]" />
-            </button>
-          </div>
+      <PageHeader
+        title="Support & Help"
+        subtitle="Submit a complaint, reach our team, or track your support tickets"
+      />
 
-          {/* Header Title & Subtitle */}
-          <div className="relative z-10 mt-3 px-1">
-            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              Contact &amp; Support
-            </h1>
-            <p className="mt-1 text-sm font-medium text-white/90">
-              We&apos;re here to help you!
-            </p>
-          </div>
-        </div>
-
-        {/* Content Section */}
-        <div className="space-y-6 px-4 py-6">
-          {/* 1. Contact Information Card */}
-          <div className="overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800/80 dark:bg-[#161F30]">
-            <div className="divide-y divide-slate-100 dark:divide-slate-800/80">
-              {/* Website */}
-              <a
-                href={WEBSITE}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-center justify-between p-4 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-orange-500/10 text-primary dark:bg-orange-500/15">
-                    <Globe className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-slate-400 dark:text-slate-400">Website</p>
-                    <p className="truncate text-sm font-semibold text-slate-800 dark:text-white">
-                      {WEBSITE}
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className="h-5 w-5 shrink-0 text-slate-400 dark:text-slate-500 transition-transform group-hover:translate-x-0.5" />
-              </a>
-
-              {/* Phone 1 */}
-              <a
-                href={`tel:${PHONE_1}`}
-                className="group flex items-center justify-between p-4 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-orange-500/10 text-primary dark:bg-orange-500/15">
-                    <Phone className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-slate-400 dark:text-slate-400">Phone</p>
-                    <p className="truncate text-sm font-semibold text-slate-800 dark:text-white">
-                      {PHONE_1}
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className="h-5 w-5 shrink-0 text-slate-400 dark:text-slate-500 transition-transform group-hover:translate-x-0.5" />
-              </a>
-
-              {/* Phone 2 */}
-              <a
-                href={`tel:${PHONE_2}`}
-                className="group flex items-center justify-between p-4 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-orange-500/10 text-primary dark:bg-orange-500/15">
-                    <Phone className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-slate-400 dark:text-slate-400">Phone</p>
-                    <p className="truncate text-sm font-semibold text-slate-800 dark:text-white">
-                      {PHONE_2}
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className="h-5 w-5 shrink-0 text-slate-400 dark:text-slate-500 transition-transform group-hover:translate-x-0.5" />
-              </a>
-
-              {/* Email */}
-              <a
-                href={`mailto:${EMAIL}`}
-                className="group flex items-center justify-between p-4 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-orange-500/10 text-primary dark:bg-orange-500/15">
-                    <Mail className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-slate-400 dark:text-slate-400">Email</p>
-                    <p className="truncate text-sm font-semibold text-slate-800 dark:text-white">
-                      {EMAIL}
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className="h-5 w-5 shrink-0 text-slate-400 dark:text-slate-500 transition-transform group-hover:translate-x-0.5" />
-              </a>
-
-              {/* Address */}
-              <a
-                href={MAPS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex items-start justify-between p-4 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
-              >
-                <div className="flex items-start gap-3.5 min-w-0">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-orange-500/10 text-primary dark:bg-orange-500/15 mt-0.5">
-                    <MapPin className="h-5 w-5" />
-                  </div>
-                  <div className="min-w-0 pr-2">
-                    <p className="text-xs font-medium text-slate-400 dark:text-slate-400">Address</p>
-                    <p className="text-sm font-semibold leading-relaxed text-slate-800 dark:text-white">
-                      {ADDRESS}
-                    </p>
-                  </div>
-                </div>
-                <ChevronRight className="h-5 w-5 shrink-0 text-slate-400 dark:text-slate-500 transition-transform group-hover:translate-x-0.5 mt-2" />
-              </a>
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+        {/* Left column: Complaint / Support Form */}
+        <div className="space-y-6 lg:col-span-7">
+          <Card>
+            <div className="mb-4">
+              <h2 className="text-base font-bold text-secondary dark:text-white">Send a Complaint / Message</h2>
             </div>
-          </div>
-
-          {/* 2. Quick Actions */}
-          <div>
-            <h2 className="mb-3 px-1 text-[15px] font-bold text-slate-900 dark:text-white">Quick Actions</h2>
-            <div className="grid grid-cols-4 gap-2.5 sm:gap-3 text-center">
-              {/* Call Now */}
-              <button
-                type="button"
-                onClick={() => setShowCallModal(true)}
-                className="group flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm transition-all hover:scale-[1.02] active:scale-95 dark:border-slate-800/80 dark:bg-[#161F30]"
-              >
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-500 dark:bg-emerald-500/15">
-                  <Phone className="h-5 w-5" />
-                </div>
-                <span className="mt-2 text-xs font-bold text-slate-800 dark:text-slate-200">Call Now</span>
-              </button>
-
-              {/* WhatsApp */}
-              <a
-                href={WHATSAPP_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm transition-all hover:scale-[1.02] active:scale-95 dark:border-slate-800/80 dark:bg-[#161F30]"
-              >
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#25D366]/10 text-[#25D366] dark:bg-[#25D366]/15">
-                  <WhatsAppIcon className="h-5 w-5" />
-                </div>
-                <span className="mt-2 text-xs font-bold text-slate-800 dark:text-slate-200">WhatsApp</span>
-              </a>
-
-              {/* Send Email */}
-              <a
-                href={`mailto:${EMAIL}`}
-                className="group flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm transition-all hover:scale-[1.02] active:scale-95 dark:border-slate-800/80 dark:bg-[#161F30]"
-              >
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-sky-500/10 text-sky-500 dark:bg-sky-500/15">
-                  <Mail className="h-5 w-5" />
-                </div>
-                <span className="mt-2 text-xs font-bold text-slate-800 dark:text-slate-200">Send Email</span>
-              </a>
-
-              {/* Get Direction */}
-              <a
-                href={MAPS_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group flex flex-col items-center justify-center rounded-2xl border border-slate-200/80 bg-white p-3 shadow-sm transition-all hover:scale-[1.02] active:scale-95 dark:border-slate-800/80 dark:bg-[#161F30]"
-              >
-                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-purple-500/10 text-purple-500 dark:bg-purple-500/15">
-                  <MapPin className="h-5 w-5" />
-                </div>
-                <span className="mt-2 text-xs font-bold text-slate-800 dark:text-slate-200">Get Direction</span>
-              </a>
-            </div>
-          </div>
-
-          {/* 3. Support Hours & Need Help Side-by-Side */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-            {/* Support Hours */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800/80 dark:bg-[#161F30]">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500/10 text-sky-500 dark:bg-sky-500/15">
-                <Clock className="h-5 w-5" />
-              </div>
-              <h3 className="mt-3 text-sm font-bold text-slate-900 dark:text-white">Support Hours</h3>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Monday - Saturday</p>
-              <p className="text-xs font-medium text-slate-400 dark:text-slate-500">10:00 AM - 7:00 PM</p>
-            </div>
-
-            {/* Need Help? */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-sm dark:border-slate-800/80 dark:bg-[#161F30]">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-500/10 text-purple-500 dark:bg-purple-500/15">
-                <Headphones className="h-5 w-5" />
-              </div>
-              <h3 className="mt-3 text-sm font-bold text-slate-900 dark:text-white">Need Help?</h3>
-              <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                Our support team typically responds within 24 hours.
-              </p>
-            </div>
-          </div>
-
-          {/* 4. Send Us a Message */}
-          <div className="rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-sm dark:border-slate-800/80 dark:bg-[#161F30]">
-            <h2 className="mb-4 text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-              Send Us a Message
-            </h2>
 
             {submitted && (
-              <div className="mb-4 flex items-center gap-2.5 rounded-2xl border border-emerald-500/30 bg-emerald-50 p-3.5 text-xs font-semibold text-emerald-700 dark:bg-emerald-950/30 dark:text-emerald-400">
+              <div className="mb-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-semibold text-emerald-700 dark:border-emerald-900/60 dark:bg-emerald-950/40 dark:text-emerald-300">
                 <CheckCircle2 className="h-4 w-4 shrink-0" />
-                <span>Thank you! Your message has been sent successfully. We will get back to you shortly.</span>
+                <span>Support ticket submitted! Our team will review it shortly.</span>
               </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-3.5">
-              {/* Name & Mobile side by side */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <div className="relative">
                   <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
@@ -348,24 +188,26 @@ export default function SupportPage() {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Your Name"
-                    className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 py-3 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-primary focus:bg-white dark:border-slate-800 dark:bg-[#0B1120] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-primary dark:focus:bg-[#080d19]"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm outline-none transition-colors focus:border-primary focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
-
                 <div className="relative">
                   <Smartphone className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                   <input
                     type="tel"
+                    inputMode="numeric"
+                    maxLength={10}
+                    pattern="\d{10}"
+                    title="Enter a valid 10-digit mobile number"
                     required
                     value={mobile}
-                    onChange={(e) => setMobile(e.target.value)}
-                    placeholder="Mobile Nu..."
-                    className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 py-3 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-primary focus:bg-white dark:border-slate-800 dark:bg-[#0B1120] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-primary dark:focus:bg-[#080d19]"
+                    onChange={(e) => setMobile(e.target.value.replace(/\D/g, '').slice(0, 10))}
+                    placeholder="10-digit Mobile"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm outline-none transition-colors focus:border-primary focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                   />
                 </div>
               </div>
 
-              {/* Email Address */}
               <div className="relative">
                 <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
@@ -374,127 +216,226 @@ export default function SupportPage() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="Email Address"
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 py-3 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-primary focus:bg-white dark:border-slate-800 dark:bg-[#0B1120] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-primary dark:focus:bg-[#080d19]"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm outline-none transition-colors focus:border-primary focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
-              {/* Subject */}
               <div className="relative">
                 <AlignLeft className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
                   value={subject}
                   onChange={(e) => setSubject(e.target.value)}
-                  placeholder="Subject"
-                  className="w-full rounded-2xl border border-slate-200 bg-slate-50/70 py-3 pl-10 pr-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-primary focus:bg-white dark:border-slate-800 dark:bg-[#0B1120] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-primary dark:focus:bg-[#080d19]"
+                  placeholder="Subject (e.g. KOT printer, billing, menu)"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2.5 pl-10 pr-3.5 text-sm outline-none transition-colors focus:border-primary focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
                 />
               </div>
 
-              {/* Message Textarea */}
-              <div>
-                <textarea
-                  required
-                  rows={4}
-                  value={message}
-                  onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Type your message here..."
-                  className="w-full resize-none rounded-2xl border border-slate-200 bg-slate-50/70 p-3.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition-colors focus:border-primary focus:bg-white dark:border-slate-800 dark:bg-[#0B1120] dark:text-white dark:placeholder:text-slate-500 dark:focus:border-primary dark:focus:bg-[#080d19]"
-                />
-              </div>
+              <textarea
+                rows={4}
+                required
+                value={message}
+                onChange={(e) => setMessage(e.target.value)}
+                placeholder="Describe your issue or complaint…"
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm outline-none transition-colors focus:border-primary focus:bg-white dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              />
 
-              {/* Submit Button */}
+              {submitErr && (
+                <div className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-semibold text-red-600 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-400">
+                  {submitErr}
+                </div>
+              )}
+
               <button
                 type="submit"
                 disabled={submitting}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl bg-primary py-3.5 text-sm font-bold text-white shadow-lg shadow-orange-500/25 transition-all hover:bg-orange-600 active:scale-[0.99] disabled:opacity-60"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary py-3 text-sm font-bold text-white shadow-sm transition-colors hover:bg-primary-dark disabled:opacity-60"
               >
-                <Send className="h-4 w-4 rotate-45" />
-                <span>{submitting ? 'Sending...' : 'Submit Message'}</span>
+                <Send className="h-4 w-4" />
+                <span>{submitting ? 'Submitting…' : 'Submit Ticket'}</span>
               </button>
             </form>
-          </div>
+          </Card>
 
-          {/* 5. Follow Us */}
-          <div className="flex items-center justify-between px-2 pt-1 pb-4">
-            <span className="text-sm font-bold text-slate-800 dark:text-slate-200">Follow Us</span>
-            <div className="flex items-center gap-3.5">
+          {tickets.length > 0 && (
+            <Card>
+              <h2 className="mb-3 text-base font-bold text-secondary dark:text-white">My Support Tickets</h2>
+              <div className="space-y-3">
+                {tickets.map((t) => {
+                  const st = t.status || 'open';
+                  const badgeCls =
+                    st === 'resolved'
+                      ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300'
+                      : st === 'in_progress'
+                        ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
+                        : 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300';
+                  return (
+                    <div key={t.id} className="rounded-xl border border-slate-100 p-3.5 dark:border-slate-800">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-slate-400">#TKT-{t.id}</span>
+                        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize ${badgeCls}`}>
+                          {st.replace('_', ' ')}
+                        </span>
+                      </div>
+                      <p className="mt-1 text-sm font-bold text-secondary dark:text-white">{t.subject || 'Support Request'}</p>
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{t.message}</p>
+                      {t.admin_reply && (
+                        <div className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-700 dark:bg-slate-800/70 dark:text-slate-300">
+                          <span className="font-bold text-primary">Admin Reply: </span>{t.admin_reply}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+          )}
+        </div>
+
+        {/* Right column: Direct Contact Channels */}
+        <div className="space-y-4 lg:col-span-5">
+          <Card>
+            <h2 className="mb-3 text-base font-bold text-secondary dark:text-white">Quick Contact</h2>
+            <div className="divide-y divide-slate-100 dark:divide-slate-800">
+              <button
+                type="button"
+                onClick={() => setShowCallModal(true)}
+                className="flex w-full items-center justify-between py-3 text-left transition-colors hover:text-primary"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                    <Phone className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold">Call Support</p>
+                    <p className="text-xs text-slate-400">{PHONE_1} · {PHONE_2}</p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-slate-400" />
+              </button>
+
               <a
-                href={FB_URL}
+                href={WHATSAPP_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="transition-transform hover:scale-110 active:scale-95"
-                title="Facebook"
+                className="flex items-center justify-between py-3 transition-colors hover:text-primary"
               >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40">
+                    <WhatsAppIcon className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold">WhatsApp Chat</p>
+                    <p className="text-xs text-slate-400">Instant support on WhatsApp</p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-slate-400" />
+              </a>
+
+              <a
+                href={`mailto:${EMAIL}`}
+                className="flex items-center justify-between py-3 transition-colors hover:text-primary"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/40">
+                    <Mail className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold">Email Us</p>
+                    <p className="text-xs text-slate-400">{EMAIL}</p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-slate-400" />
+              </a>
+
+              <a
+                href={WEBSITE}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between py-3 transition-colors hover:text-primary"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                    <Globe className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold">Official Website</p>
+                    <p className="text-xs text-slate-400">bill-ji.com</p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 text-slate-400" />
+              </a>
+
+              <a
+                href={MAPS_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center justify-between pt-3 transition-colors hover:text-primary"
+              >
+                <div className="flex items-start gap-3">
+                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/40">
+                    <MapPin className="h-4 w-4" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-bold">Office Address</p>
+                    <p className="text-xs leading-relaxed text-slate-400">{ADDRESS}</p>
+                  </div>
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-slate-400" />
+              </a>
+            </div>
+          </Card>
+
+          <Card className="flex items-center justify-between">
+            <span className="text-sm font-bold text-secondary dark:text-white">Follow Us</span>
+            <div className="flex items-center gap-3.5">
+              <a href={FB_URL} target="_blank" rel="noopener noreferrer" title="Facebook" className="transition-transform hover:scale-110">
                 <FacebookIcon className="h-6 w-6" />
               </a>
-              <a
-                href={INSTA_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="transition-transform hover:scale-110 active:scale-95"
-                title="Instagram"
-              >
+              <a href={INSTA_URL} target="_blank" rel="noopener noreferrer" title="Instagram" className="transition-transform hover:scale-110">
                 <InstagramIcon className="h-6 w-6" />
               </a>
-              <a
-                href={LINKEDIN_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="transition-transform hover:scale-110 active:scale-95"
-                title="LinkedIn"
-              >
+              <a href={LINKEDIN_URL} target="_blank" rel="noopener noreferrer" title="LinkedIn" className="transition-transform hover:scale-110">
                 <LinkedInIcon className="h-6 w-6" />
               </a>
             </div>
-          </div>
+          </Card>
         </div>
       </div>
 
-      {/* Call Chooser Dialog */}
       {showCallModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm"
-            onClick={() => setShowCallModal(false)}
-          />
-          <div className="relative z-10 w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-[#161F30]">
+          <div className="absolute inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={() => setShowCallModal(false)} />
+          <div className="relative z-10 w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Select Number to Call</h3>
+              <h3 className="text-base font-bold text-secondary dark:text-white">Select Number to Call</h3>
               <button
                 type="button"
                 onClick={() => setShowCallModal(false)}
-                className="rounded-full bg-slate-100 p-1.5 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400 dark:hover:text-white"
+                className="rounded-full p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <div className="mt-4 space-y-2.5">
-              {[
-                { number: PHONE_1, label: 'Primary Support' },
-                { number: PHONE_2, label: 'Alternative Support' }
-              ].map((item) => (
+              {[PHONE_1, PHONE_2].map((num) => (
                 <a
-                  key={item.number}
-                  href={`tel:${item.number}`}
+                  key={num}
+                  href={`tel:${num}`}
                   onClick={() => setShowCallModal(false)}
-                  className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50 p-3.5 transition-colors hover:border-primary hover:bg-white dark:border-slate-800 dark:bg-[#0B1120] dark:hover:border-primary"
+                  className="flex items-center justify-between rounded-2xl border border-slate-100 bg-slate-50 px-4 py-3 text-sm font-bold text-secondary transition-colors hover:border-primary hover:bg-primary/5 dark:border-slate-800 dark:bg-slate-800 dark:text-white"
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-500 dark:bg-emerald-500/15">
-                      <Phone className="h-4 w-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs text-slate-400">{item.label}</p>
-                      <p className="text-sm font-bold text-slate-900 dark:text-white">{item.number}</p>
-                    </div>
-                  </div>
-                  <ChevronRight className="h-4 w-4 text-slate-400 dark:text-slate-500" />
+                  <span className="flex items-center gap-2.5">
+                    <Phone className="h-4 w-4 text-primary" />
+                    {num}
+                  </span>
+                  <ChevronRight className="h-4 w-4 text-slate-400" />
                 </a>
               ))}
             </div>
           </div>
         </div>
       )}
-    </div>
+    </>
   );
 }

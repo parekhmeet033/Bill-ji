@@ -17,8 +17,18 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [fieldErr, setFieldErr] = useState({});
-  const [formErr, setFormErr] = useState('');
+  const [formErr, setFormErr] = useState(() => {
+    try {
+      const msg = sessionStorage.getItem('billji_auth_notice') || '';
+      if (msg) sessionStorage.removeItem('billji_auth_notice');
+      return msg;
+    } catch {
+      return '';
+    }
+  });
   const [submitting, setSubmitting] = useState(false);
+
+  const showContactSupport = /stopped|expired|support/i.test(formErr);
 
   if (isAuthenticated) return <Navigate to={redirectTo} replace />;
 
@@ -63,8 +73,16 @@ export default function Login() {
         </p>
 
         {formErr && (
-          <div className="mt-5 rounded-xl border border-red-100 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-600">
-            {formErr}
+          <div className="mt-5 rounded-xl border border-red-100 bg-red-50 px-4 py-3 text-sm font-semibold text-red-600">
+            <p>{formErr}</p>
+            {showContactSupport && (
+              <Link
+                to="/contact"
+                className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-primary underline hover:text-primary-dark"
+              >
+                Contact Support <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            )}
           </div>
         )}
 

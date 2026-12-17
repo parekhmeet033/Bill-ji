@@ -14,6 +14,7 @@ const orderRoutes = require('./routes/orderRoutes');
 const reportRoutes = require('./routes/reportRoutes');
 const tableRoutes = require('./routes/tableRoutes');
 const marketingRoutes = require('./routes/marketingRoutes');
+const supportRoutes = require('./routes/supportRoutes');
 const { pickLang } = require('./utils/i18n');
 const systemSettingsService = require('./services/systemSettingsService');
 const maintenanceMiddleware = require('./middleware/maintenanceMiddleware');
@@ -121,6 +122,7 @@ app.use('/api', orderRoutes);
 app.use('/api', reportRoutes);
 app.use('/api', tableRoutes);
 app.use('/api', marketingRoutes);
+app.use('/api', supportRoutes);
 
 // ૧૨. એરર હેન્ડલિંગ મિડલવેર (ઇનલાઇન હેન્ડલર)
 const notFoundHandler = (req, res, next) => {

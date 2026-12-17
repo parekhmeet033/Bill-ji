@@ -113,7 +113,7 @@ class UserRepository {
        FROM orders`
     );
     const [recent] = await pool.query(
-      `SELECT id, name, email, status, DATE_FORMAT(plan_end_date, '%Y-%m-%d') AS plan_end_date, created_at
+      `SELECT id, name, email, role, status, DATE_FORMAT(plan_end_date, '%Y-%m-%d') AS plan_end_date, created_at
        FROM users ORDER BY id DESC LIMIT 5`
     );
     return {

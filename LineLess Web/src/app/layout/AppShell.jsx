@@ -1,10 +1,21 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
+import { NavLink, Link, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard, UtensilsCrossed, ReceiptText, Table2,
-  MonitorCog, BarChart3, Settings, LogOut, Menu, X, Store,
+  MonitorCog, BarChart3, Settings, LogOut, Menu, X, Store, AlertTriangle,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthContext';
+
+function getDaysUntilExpiry(planEndDate) {
+  if (!planEndDate) return null;
+  const str = String(planEndDate).slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(str)) return null;
+  const [y, m, d] = str.split('-').map(Number);
+  const end = new Date(y, m - 1, d);
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.round((end.getTime() - today.getTime()) / 86400000);
+}
 
 const NAV = [
   { to: '/app', label: 'Dashboard', icon: LayoutDashboard, end: true },
@@ -16,17 +27,8 @@ const NAV = [
   { to: '/app/settings', label: 'Settings', icon: Settings },
 ];
 
-export default function AppShell() {
-  const [open, setOpen] = useState(false);
-  const { user, logout } = useAuth();
-  const navigate = useNavigate();
-
-  const handleLogout = async () => {
-    await logout();
-    navigate('/login', { replace: true });
-  };
-
-  const SidebarLinks = ({ onNavigate }) => (
+function SidebarLinks({ onNavigate }) {
+  return (
     <nav className="flex flex-col gap-1 px-3">
       {NAV.map(({ to, label, icon: Icon, end }) => (
         <NavLink
@@ -48,9 +50,20 @@ export default function AppShell() {
       ))}
     </nav>
   );
+}
 
-  const location = useLocation();
-  const isSupport = location.pathname.startsWith('/app/support');
+export default function AppShell() {
+  const [open, setOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/login', { replace: true });
+  };
+
+  const daysLeft = getDaysUntilExpiry(user?.plan_end_date);
+  const showExpiryWarning = daysLeft !== null && daysLeft >= 0 && daysLeft <= 7;
 
   return (
     <div className="min-h-screen bg-slate-50 text-secondary dark:bg-slate-950 dark:text-slate-100">
@@ -103,29 +116,46 @@ export default function AppShell() {
 
       {/* Main column */}
       <div className="lg:pl-64">
-        {!isSupport && (
-          <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-100 bg-white/90 px-4 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90 md:px-8">
-            <button
-              onClick={() => setOpen(true)}
-              className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 lg:hidden"
-              aria-label="Open menu"
-            >
-              <Menu className="h-5 w-5" />
-            </button>
-            <div className="hidden lg:block" />
-            <div className="flex items-center gap-3">
-              <div className="text-right">
-                <p className="text-sm font-bold leading-tight text-secondary dark:text-slate-100">{user?.name || 'Vendor'}</p>
-                <p className="text-xs text-slate-400 leading-tight dark:text-slate-400">{user?.email || ''}</p>
-              </div>
-              <div className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-sm font-bold text-white shadow-sm ring-2 ring-primary/20 dark:bg-slate-800 dark:text-white dark:border dark:border-slate-700">
-                {(user?.name || 'V').charAt(0).toUpperCase()}
-              </div>
+        <header className="sticky top-0 z-20 flex items-center justify-between border-b border-slate-100 bg-white/90 px-4 py-3 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90 md:px-8">
+          <button
+            onClick={() => setOpen(true)}
+            className="rounded-lg p-2 text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800 lg:hidden"
+            aria-label="Open menu"
+          >
+            <Menu className="h-5 w-5" />
+          </button>
+          <div className="hidden lg:block" />
+          <div className="flex items-center gap-3">
+            <div className="text-right">
+              <p className="text-sm font-bold leading-tight text-secondary dark:text-slate-100">{user?.name || 'Vendor'}</p>
+              <p className="text-xs text-slate-400 leading-tight dark:text-slate-400">{user?.email || ''}</p>
             </div>
-          </header>
+            <div className="flex h-9 w-9 items-center justify-center rounded-full bg-secondary text-sm font-bold text-white shadow-sm ring-2 ring-primary/20 dark:bg-slate-800 dark:text-white dark:border dark:border-slate-700">
+              {(user?.name || 'V').charAt(0).toUpperCase()}
+            </div>
+          </div>
+        </header>
+
+        {showExpiryWarning && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-semibold text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/60 dark:text-amber-200 md:px-8">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+              <span>
+                {daysLeft === 0
+                  ? 'Your subscription plan expires today!'
+                  : `Your subscription plan expires in ${daysLeft} day${daysLeft === 1 ? '' : 's'} (${user.plan_end_date}).`}
+              </span>
+            </div>
+            <Link
+              to="/contact"
+              className="rounded-full bg-amber-600 px-3 py-1 text-[11px] font-bold text-white transition-colors hover:bg-amber-700"
+            >
+              Renew / Contact Support
+            </Link>
+          </div>
         )}
 
-        <main className={isSupport ? 'p-0 pb-12' : 'mx-auto max-w-7xl px-4 py-6 md:px-8'}>
+        <main className="mx-auto max-w-7xl px-4 py-6 md:px-8">
           <Outlet />
         </main>
       </div>

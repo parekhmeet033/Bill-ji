@@ -9,7 +9,11 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => getUser());
 
   useEffect(() => {
-    const onUnauthorized = () => {
+    const onUnauthorized = (e) => {
+      const msg = e?.detail?.message;
+      if (msg && /stopped|expired|support/i.test(msg)) {
+        try { sessionStorage.setItem('billji_auth_notice', msg); } catch { /* ignore */ }
+      }
       clearSession();
       setToken(null);
       setUser(null);
